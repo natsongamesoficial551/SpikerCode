@@ -1,0 +1,28 @@
+TERMOS DE USO — SPIKERCODE V1
+====================================================================
+
+Bem-vindo ao SpikerCode V1.
+
+Ao instalar ou utilizar o SpikerCode, você concorda com os seguintes termos:
+
+1. ESCOPO DE USO
+   O SpikerCode é um ambiente local de desenvolvimento e produtividade com
+   suporte a Desktop, CLI (terminal), tema personalizado SpikerHak e
+   integração de rotação de rede via ProtonVPN.
+
+2. PRIVACIDADE E DADOS LOCAIS
+   - Todas as configurações, histórico de sessões, perfil do navegador
+     integrado e estado da VPN são armazenados localmente no seu dispositivo.
+   - O SpikerCode não coleta nem envia telemetria própria para terceiros.
+
+3. REDE E VPN
+   - O aplicativo não utiliza proxies locais do Cloudflare WARP/cloudflared.
+   - A rotação de regiões rápidas utiliza o cliente ProtonVPN instalado
+     localmente na máquina do operador.
+
+4. ISENÇÃO DE GARANTIA
+   O software é fornecido "no estado em que se encontra" (AS-IS), sem
+   garantias expressas ou implícitas. Você é o único responsável pelo uso
+   da ferramenta e pelas integrações configuradas no seu ambiente.
+
+Comunidade / Suporte: https://discord.gg/m5DtUxqvQv

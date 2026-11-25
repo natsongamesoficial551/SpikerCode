@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.log
+node_modules/
+/desktop-pkg/out/
+/electron/
+/installer/dist/
+/core/vpn-state.json
+*.exe

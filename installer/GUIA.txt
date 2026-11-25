@@ -1,0 +1,31 @@
+GUIA RÁPIDO — SPIKERCODE V1
+====================================================================
+
+1. COMO ABRIR O SPIKERCODE
+   - Desktop: Use o atalho "SpikerCode" na Área de Trabalho ou no Menu Iniciar.
+   - Terminal (CLI): Abra o terminal e digite "spikercode" (ou execute
+     shortcuts\spikercode.cmd).
+
+2. INDICADOR DE VPN (CANTO INFERIOR DIREITO)
+   - Bolinha VERDE: O tráfego para opencode.ai está saindo pelo adaptador
+     ativo do ProtonVPN.
+   - Bolinha VERMELHA: A rota pelo ProtonVPN não foi confirmada. Conecte o
+     ProtonVPN para ativar a proteção e a rotação.
+
+3. NAVEGADOR INTEGRADO PERSISTENTE
+   - Logins, cookies persistentes e abas abertas ficam salvos localmente por
+     sessão, mantendo seu fluxo ao recarregar ou reabrir o aplicativo.
+
+4. AUTO JB E TEMAS
+   - O Auto JB já vem pré-ativado. Você pode alternar ou editar as
+     instruções diretamente pelo botão "Auto JB" na barra do compositor.
+   - O tema exclusivo SpikerHak (com banner de fundo e glassmorphism) já
+     vem ativo por padrão no Desktop e no CLI.
+
+5. REPARO E DESINSTALAÇÃO
+   - Para reparar uma instalação, basta executar o SpikerCode-Setup.exe
+     novamente — ele atualiza e repara os arquivos preservando seus dados.
+   - Para remover completamente, use "Aplicativos Instalados" no Windows
+     ou o desinstalador no Menu Iniciar.
+
+Discord Oficial: https://discord.gg/m5DtUxqvQv

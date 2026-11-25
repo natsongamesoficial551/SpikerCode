@@ -1,0 +1,14 @@
+{
+  "name": "spikercode-desktop",
+  "productName": "SpikerCode",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./out/main/index.js",
+  "dependencies": {
+    "@zip.js/zip.js": "2.7.62",
+    "electron-context-menu": "5.0.0",
+    "electron-log": "^5",
+    "electron-updater": "6.8.9",
+    "lighthouse": "13.4.1"
+  }
+}
