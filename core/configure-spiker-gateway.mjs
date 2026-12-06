@@ -6,12 +6,13 @@ import { randomUUID } from 'node:crypto';
 export function mergeGateway(current, gateway) {
   const provider = gateway.providers.spikergateway;
   const existingKey = current.providers?.spikergateway?.settings?.apiKey;
+  const publicDesktop = provider.settings.baseURL === 'https://spikergateway.borgesnatan09.workers.dev/desktop/v1';
   return {
     ...current,
     model: gateway.model,
     providers: { ...current.providers, spikergateway: {
       ...provider,
-      settings: { ...provider.settings, apiKey: existingKey || provider.settings.apiKey },
+      settings: { ...provider.settings, apiKey: publicDesktop ? provider.settings.apiKey : existingKey || provider.settings.apiKey },
     } },
   };
 }

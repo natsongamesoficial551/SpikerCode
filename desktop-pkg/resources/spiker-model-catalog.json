@@ -5,8 +5,8 @@
       "name": "SpikerGateway",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "https://spikergateway.borgesnatan09.workers.dev/v1",
-        "apiKey": "{env:GATEWAY_TOKEN}"
+        "baseURL": "https://spikergateway.borgesnatan09.workers.dev/desktop/v1",
+        "apiKey": "spikercode-desktop"
       },
       "models": {
         "auto": {

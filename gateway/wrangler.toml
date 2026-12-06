@@ -1,0 +1,23 @@
+name = "spikergateway"
+main = "worker.mjs"
+compatibility_date = "2026-12-03"
+workers_dev = true
+preview_urls = false
+
+[[ratelimits]]
+name = "EDGE_RATE_LIMIT"
+namespace_id = "878701"
+simple = { limit = 90, period = 60 }
+
+[[ratelimits]]
+name = "CHAT_RATE_LIMIT"
+namespace_id = "878702"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "SHARED_RATE_LIMIT"
+namespace_id = "878703"
+simple = { limit = 240, period = 60 }
+
+[observability]
+enabled = false

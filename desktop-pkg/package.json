@@ -1,7 +1,7 @@
 {
   "name": "spikercode-desktop",
   "productName": "SpikerCode",
-  "version": "1.0.0",
+  "version": "2.2.12",
   "type": "module",
   "main": "./out/main/index.js",
   "dependencies": {

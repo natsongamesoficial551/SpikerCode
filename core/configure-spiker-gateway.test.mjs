@@ -20,10 +20,10 @@ test('loads the private profile token without overriding an environment token', 
   } finally { rmSync(root, {recursive:true,force:true}); }
 });
 
-test('keeps an existing gateway credential while updating endpoint, catalog and default', () => {
+test('public desktop migration does not carry over a private gateway credential', () => {
   const gateway = JSON.parse(readFileSync(new URL('../desktop-pkg/resources/spiker-gateway.json', import.meta.url), 'utf8'));
   const updated = mergeGateway({providers:{spikergateway:{settings:{baseURL:'http://old',apiKey:'private-existing-token'}}}}, gateway);
-  assert.equal(updated.providers.spikergateway.settings.apiKey, 'private-existing-token');
+  assert.equal(updated.providers.spikergateway.settings.apiKey, 'spikercode-desktop');
   assert.equal(updated.providers.spikergateway.settings.baseURL, gateway.providers.spikergateway.settings.baseURL);
   assert.equal(updated.model,'spikergateway/auto');
 });
@@ -45,7 +45,7 @@ test('installs defaults, preserves providers and tools, and keeps the original b
     assert.deepEqual(result.providers.existing, original.providers.existing);
     assert.deepEqual(result.mcp, original.mcp);
     assert.equal(Object.keys(result.providers.spikergateway.models).length, 8);
-    assert.equal(result.providers.spikergateway.settings.apiKey, '{env:GATEWAY_TOKEN}');
+    assert.equal(result.providers.spikergateway.settings.apiKey, 'spikercode-desktop');
     configureGateway(root, profile);
     assert.deepEqual(JSON.parse(readFileSync(profile + '.before-spikergateway.bak', 'utf8')), original);
     assert.equal(readFileSync(profile, 'utf8'), JSON.stringify(result, null, 2) + '\n');

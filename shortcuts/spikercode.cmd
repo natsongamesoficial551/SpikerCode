@@ -22,17 +22,21 @@ if not exist "%CLI%" (
 set "HTTP_PROXY="
 set "HTTPS_PROXY="
 set "ALL_PROXY="
-set "LARPCODE_EGRESS=none"
-set "LARPCODE_AUTO_ROTATE=0"
-set "LARPCODE_FORCE_TOR=0"
 
 set "XDG_DATA_HOME=%APPDATA%\ai.spikercode.desktop\xdg\data"
 set "XDG_CONFIG_HOME=%APPDATA%\ai.spikercode.desktop\xdg\config"
 set "XDG_CACHE_HOME=%APPDATA%\ai.spikercode.desktop\xdg\cache"
 set "XDG_STATE_HOME=%APPDATA%\ai.spikercode.desktop\xdg\state"
+if not defined OPENCODE_DB if exist "%XDG_DATA_HOME%\opencode\opencode-local.db" set "OPENCODE_DB=%XDG_DATA_HOME%\opencode\opencode-local.db"
 if not defined OPENCODE_CONFIG set "OPENCODE_CONFIG=%APP_ROOT%\desktop-pkg\resources\spiker-model-catalog.json"
 set "OPENCODE_THEME=SpikerHak"
 set "OPENCODE_TUI_THEME=SpikerHak"
+
+REM Keep the SpikerCode service separate from the default OpenCode CLI service.
+if not exist "%XDG_CONFIG_HOME%\opencode\service.json" (
+  "%CLI%" service set port 3086
+  if errorlevel 1 exit /b 1
+)
 
 title SpikerCode CLI [SpikerHak]
 "%CLI%" %*

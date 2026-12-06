@@ -15,7 +15,7 @@ Para executar o desktop a partir de uma cópia local, os atalhos esperam o runti
 
 ## SpikerGateway padrão
 
-O catálogo usa `spikergateway/auto` como padrão, em `https://spikergateway.borgesnatan09.workers.dev/v1`. As outras sete opções também ficam disponíveis no seletor:
+O catálogo usa `spikergateway/auto` como padrão, em `https://spikergateway.borgesnatan09.workers.dev/desktop/v1`. As outras sete opções também ficam disponíveis no seletor:
 
 - `kilo/nvidia/nemotron-3.5-super-vl:free`
 - `kilo/recursive/flint-v1.1:free`
@@ -25,13 +25,9 @@ O catálogo usa `spikergateway/auto` como padrão, em `https://spikergateway.bor
 - `openrouter/particle-ai/particle-1:free`
 - `beatapi/glm-5.3-flash-free`
 
-O gateway exige autenticação. Configure `GATEWAY_TOKEN` no ambiente do usuário e reabra o SpikerCode. Em PowerShell, para usar o token já disponível na sessão:
+Na versão 2.2.12, o instalador inclui o catálogo e usa a rota pública de desktop. Uma instalação nova funciona sem cadastrar chave ou variável de ambiente. `spikercode-desktop` é um identificador público do cliente, não uma credencial privada. A rota mantém os limites por IP e o limite compartilhado do gateway, e usa somente os provedores gratuitos do catálogo. O serviço Venice dos planos pagos fica separado.
 
-```powershell
-[Environment]::SetEnvironmentVariable('GATEWAY_TOKEN', $env:GATEWAY_TOKEN, 'User')
-```
-
-Os arquivos versionados contêm somente `{env:GATEWAY_TOKEN}`. O token não é distribuído com o aplicativo. A integração preserva uma credencial já existente no perfil privado e o desktop a carrega no ambiente antes de iniciar a CLI. Sem um token válido, conversas retornam HTTP 401. A configuração é resolvida pelo próprio carregador da CLI.
+As rotas originais de chat `/v1` e `/private/v1` continuam exigindo suas credenciais privadas. Nenhuma dessas credenciais é incluída no pacote do desktop.
 
 Para aplicar a integração em um pacote desktop existente, com Node.js instalado:
 
@@ -47,4 +43,12 @@ Verificação local:
 node --test core/configure-spiker-gateway.test.mjs
 ```
 
-Em 5 de dezembro de 2026, `/health` e `/v1/models` responderam HTTP 200. A CLI reconheceu as oito opções e `auto` como padrão. Os testes autenticados confirmaram resposta de texto, streaming de ferramentas e o ciclo completo de chamada/resultado de ferramenta com `auto`. As oito opções responderam com ferramentas: a rota Particle usou fallback para Nemotron Super VL; Glyph respondeu com `tool_choice: auto`, mas rejeitou a escolha forçada de ferramenta com HTTP 400. A execução completa pela CLI em modo `--standalone` excedeu 60 segundos antes de chegar ao gateway, então esse caminho não foi validado de ponta a ponta. Este commit atualiza a integração e a configuração; não inclui um novo instalador compilado.
+Em 6 de dezembro de 2026, a rota pública respondeu a uma conversa real sem chave privada. O motor do SpikerCode, iniciado com perfil limpo, criou uma sessão e respondeu pelo provedor padrão `spikergateway/auto`. Os testes de migração preservaram outras configurações e os testes do gateway confirmaram que as rotas privadas e os limitadores continuam ativos. O cliente de linha de comando `run --server` não concluiu no teste automatizado; a validação de conversa foi feita pela API do motor usada pelo desktop.
+
+## Publicar o auto-update
+
+A distribuição usa um instalador `SpikerCode-VERSAO-Setup.exe`, um arquivo SHA-256 e o manifesto `update.json` assinado com Ed25519. O aplicativo verifica a assinatura do manifesto, o tamanho e o hash antes de instalar. A chave privada do atualizador permanece protegida por DPAPI no computador de publicação e não é versionada.
+
+`installer/Build-UpdateRelease.ps1` monta um staging sem backups, logs, arquivos de segredo ou estado pessoal, e distribui somente o catálogo público. `installer/publish-release.mjs` recebe `--installer`, `--notes-file` e `--target-commit`; cria um rascunho, verifica os arquivos enviados e publica a release como mais recente.
+
+Por padrão, o publicador também exige assinatura Authenticode válida. A opção explícita `--allow-unsigned-installer` é usada quando a publicação foi autorizada sem certificado público do Windows. Essa opção mantém obrigatórias a assinatura Ed25519 do manifesto, a correspondência da chave com o aplicativo e as verificações de versão, tamanho e SHA-256. O instalador 2.2.12 não possui certificado Authenticode público do Windows.
