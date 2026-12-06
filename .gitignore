@@ -12,3 +12,4 @@ node_modules/
 /installer/dist/
 /core/vpn-state.json
 *.exe
+*.before-spikergateway.bak

@@ -1,0 +1,113 @@
+{
+  "model": "spikergateway/auto",
+  "providers": {
+    "spikergateway": {
+      "name": "SpikerGateway",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://spikergateway.borgesnatan09.workers.dev/v1",
+        "apiKey": "{env:GATEWAY_TOKEN}"
+      },
+      "models": {
+        "auto": {
+          "name": "SpikerGateway Auto",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "kilo/nvidia/nemotron-3.5-super-vl:free": {
+          "name": "kilo/nvidia/nemotron-3.5-super-vl:free",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "kilo/recursive/flint-v1.1:free": {
+          "name": "kilo/recursive/flint-v1.1:free",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": {
+          "name": "kilo/nvidia/nemotron-3-ultra-550b-a55b:free",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "kilo/reflection/beam-contributor": {
+          "name": "kilo/reflection/beam-contributor",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "kilo/stealth/glyph-cluster": {
+          "name": "kilo/stealth/glyph-cluster",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "openrouter/particle-ai/particle-1:free": {
+          "name": "openrouter/particle-ai/particle-1:free",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "beatapi/glm-5.3-flash-free": {
+          "name": "beatapi/glm-5.3-flash-free",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

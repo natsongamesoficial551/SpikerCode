@@ -30,6 +30,7 @@ set "XDG_DATA_HOME=%APPDATA%\ai.spikercode.desktop\xdg\data"
 set "XDG_CONFIG_HOME=%APPDATA%\ai.spikercode.desktop\xdg\config"
 set "XDG_CACHE_HOME=%APPDATA%\ai.spikercode.desktop\xdg\cache"
 set "XDG_STATE_HOME=%APPDATA%\ai.spikercode.desktop\xdg\state"
+if not defined OPENCODE_CONFIG set "OPENCODE_CONFIG=%APP_ROOT%\desktop-pkg\resources\spiker-model-catalog.json"
 set "OPENCODE_THEME=SpikerHak"
 set "OPENCODE_TUI_THEME=SpikerHak"
 
