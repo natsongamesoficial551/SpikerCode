@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const repo = "natsongamesoficial551/SpikerCode";
 const api = `https://api.github.com/repos/${repo}`;
 const directory = dirname(fileURLToPath(import.meta.url));
-const desktop = join(directory, "..", "desktop-pkg");
+const desktop = join(directory, "..", "app");
 const { version } = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8"));
 if (!/^(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})$/.test(version)) throw Error("Versão inválida.");
 
@@ -20,7 +20,7 @@ function option(name) {
   return value;
 }
 const allowUnsignedInstaller = process.argv.includes("--allow-unsigned-installer");
-const installer = resolve(option("--installer") ?? join(directory, "dist", `SpikerCode-${version}-Setup.exe`));
+const installer = resolve(option("--installer") ?? join(directory, "..", "dist", `SpikerCode-${version}-Setup.exe`));
 if (basename(installer) !== `SpikerCode-${version}-Setup.exe`) throw Error("Nome do instalador incompatível com a versão.");
 const manifestFile = join(dirname(installer), "update.json");
 const checksumFile = join(dirname(installer), `${basename(installer)}.sha256`);
@@ -47,7 +47,7 @@ const [encodedPrivateKey, installerVersion] = shell.stdout.trim().split(/\r?\n/)
 if (installerVersion !== version) throw Error("A versão do instalador difere da versão no aplicativo.");
 const privateKey = createPrivateKey({ key: Buffer.from(encodedPrivateKey, "base64"), format: "der", type: "pkcs8" });
 const expectedKey = createPublicKey(privateKey).export({ format: "pem", type: "spki" }).trim();
-if (!readFileSync(join(desktop, "out", "main", "spiker-updates.js"), "utf8").includes(expectedKey)) {
+if (!readFileSync(join(desktop, "main", "spiker-updates.js"), "utf8").includes(expectedKey)) {
   throw Error("A chave usada para publicar difere da chave pública do atualizador.");
 }
 

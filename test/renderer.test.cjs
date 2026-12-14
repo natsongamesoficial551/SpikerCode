@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {JSDOM}=require('jsdom');
+const wait=()=>new Promise(r=>setTimeout(r,40));
+(async()=>{
+ const dom=new JSDOM('<div id="root"><form data-component="composer"><div data-component="composer-editor" contenteditable="true">Faça uma API</div></form></div>',{url:'https://test.invalid',runScripts:'outside-only',pretendToBeVisual:true});
+ const {window}=dom;const document=window.document;
+ Object.defineProperty(window.HTMLElement.prototype,'innerText',{get(){return this.textContent;},set(value){this.textContent=value;}});
+ let save,fail=false,resolveImprove,submissions=0,rotations=0;
+ const initial={opacity:.14,compact:false,instructionsEnabled:true,instructions:'Preferências de programação'};
+ window.spiker={get:async()=>initial,save:async v=>(save=v),warp:async()=>({Connected:true,Message:'WARP conectado'}),update:async()=>({upToDate:true}),rotate:async()=>{rotations++;return {Address:'203.0.113.2',Message:'WARP reconectado'};},improve:()=>fail?Promise.reject(new Error('Provedor indisponível')):new Promise(r=>resolveImprove=r)};
+ window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};window.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ document.execCommand=(cmd,_,text)=>{assert.equal(cmd,'insertText');document.querySelector('[data-component="composer-editor"]').textContent=text;return true;};
+ document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();submissions++;});
+ window.eval(fs.readFileSync(require('node:path').join(__dirname,'../app/renderer/spiker-custom.js'),'utf8'));
+ await wait();assert.equal(document.querySelectorAll('.spiker-tools').length,1);assert.match(document.querySelector('.spiker-proxy').textContent,/WARP ON/);
+ const editor=document.querySelector('[data-component="composer-editor"]');
+ document.querySelector('.spiker-rotate').click();await wait();assert.equal(rotations,1);assert.equal(editor.textContent,'Faça uma API');assert.equal(document.querySelector('.spiker-rotate').disabled,false);assert.match(document.querySelector('.spiker-toast').textContent,/WARP reconectado/);
+ document.querySelector('.spiker-improve').click();await wait();resolveImprove({text:'Crie uma API HTTP com documentação.',mode:'ai'});await wait();assert.match(editor.textContent,/documentação/);assert.equal(submissions,0);
+ document.querySelector('.spiker-undo').click();assert.equal(editor.textContent,'Faça uma API');
+ document.querySelector('.spiker-improve').click();await wait();editor.textContent='Texto editado durante a chamada';resolveImprove({text:'Outra resposta',mode:'ai'});await wait();assert.equal(editor.textContent,'Texto editado durante a chamada');
+ fail=true;document.querySelector('.spiker-improve').click();await wait();assert.equal(editor.textContent,'Texto editado durante a chamada');assert.match(document.querySelector('.spiker-toast').textContent,/Provedor indisponível/);
+ document.querySelector('.spiker-instructions').click();await wait();document.querySelector('.spiker-modal textarea').value='Novo perfil';document.querySelector('.spiker-modal .save').click();await wait();assert.equal(save.instructions,'Novo perfil');assert.equal(document.querySelectorAll('.spiker-modal').length,0);
+ assert.equal(document.querySelectorAll('.spiker-tools').length,1);
+ dom.window.close();console.log('PASS: barra única, status do proxy, melhoria sem envio, desfazer, preservação durante edição/erro, editor de instruções e gravação.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

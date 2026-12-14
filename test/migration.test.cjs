@@ -1,0 +1,38 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const crypto=require('node:crypto');
+const {DatabaseSync}=require('node:sqlite');
+const {resolvePaths,initialize,environment}=require('../runtime/paths.cjs');
+const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+test('preserva conversas, WAL, projetos e configurações existentes em atualizações repetidas',()=>{
+ const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'spiker-migration-'));
+ const profile=path.join(fixture,'AppData','ai.spikercode.desktop');
+ const config=path.join(fixture,'.config','opencode');
+ const install=path.resolve(__dirname,'..');
+ const data=path.join(profile,'xdg','data','opencode');
+ fs.mkdirSync(data,{recursive:true});fs.mkdirSync(config,{recursive:true});
+ const database=path.join(data,'opencode-local.db');const db=new DatabaseSync(database);db.exec('CREATE TABLE session(id TEXT PRIMARY KEY,title TEXT)');db.prepare('INSERT INTO session VALUES (?,?)').run('ses-preservada','Conversa preservada');db.close();
+ fs.writeFileSync(database+'-wal','WAL preservado');
+ const project=path.join(fixture,'meu-projeto');fs.mkdirSync(project);const edited=path.join(project,'arquivo-editado.js');fs.writeFileSync(edited,'// trabalho do usuário\nconst resposta = 42;');
+ const agents=path.join(config,'AGENTS.md');fs.writeFileSync(agents,'Instruções pessoais já existentes');
+ const settings=path.join(config,'opencode.jsonc');fs.writeFileSync(settings,'// configuração pessoal\n{"permission":"ask","provider":{"meu-provedor":{"name":"Pessoal"}}}');
+ const before={database:hash(database),wal:hash(database+'-wal'),edited:hash(edited),agents:hash(agents),settings:hash(settings)};
+ const paths=resolvePaths({profile,config,home:fixture,install});initialize(paths);initialize(paths);
+ assert.equal(paths.database,database);
+ assert.deepEqual({database:hash(database),wal:hash(database+'-wal'),edited:hash(edited),agents:hash(agents),settings:hash(settings)},before);
+ assert.equal(environment(paths).OPENCODE_DB,database);assert.equal(environment(paths).OPENCODE_CONFIG_DIR,config);
+ assert.ok(!fs.existsSync(path.join(config,'Proxys')));assert.ok(fs.existsSync(path.join(config,'service-spikercode.json')));
+});
+test('migra apenas arquivos ausentes, preservando a origem e conflitos',()=>{
+ const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'spiker-config-'));const profile=path.join(fixture,'profile');const config=path.join(fixture,'canonical','opencode');
+ const legacy=path.join(profile,'xdg','config','opencode');fs.mkdirSync(legacy,{recursive:true});fs.mkdirSync(config,{recursive:true});
+ fs.writeFileSync(path.join(legacy,'AGENTS.md'),'Texto antigo');fs.writeFileSync(path.join(config,'AGENTS.md'),'Texto atual');
+ fs.writeFileSync(path.join(legacy,'opencode.jsonc'),'{"model":"meu-modelo"}');
+ const paths=resolvePaths({profile,config,home:fixture,install:path.resolve(__dirname,'..')});initialize(paths);
+ assert.equal(fs.readFileSync(path.join(config,'AGENTS.md'),'utf8'),'Texto atual');
+ assert.equal(fs.readFileSync(path.join(legacy,'AGENTS.md'),'utf8'),'Texto antigo');
+ assert.equal(fs.readFileSync(path.join(config,'opencode.jsonc'),'utf8'),'{"model":"meu-modelo"}');
+});

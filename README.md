@@ -1,54 +1,66 @@
-# SpikerCode
+# SpikerCode 2.5.2
 
-Código-fonte disponível do SpikerCode para Windows.
+Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
 
-- `core/` contém o daemon local e a integração com ProtonVPN em TypeScript e PowerShell.
-- `shortcuts/` contém os scripts de inicialização do desktop e da CLI.
-- `installer/` contém o projeto do instalador Inno Setup, os atalhos de instalação, o guia e os termos.
-- `desktop-pkg/` contém o manifesto do aplicativo e os ícones do pacote.
+## Atualizar pelo aplicativo
 
-## Desktop e instalador
+Nas versões com o atualizador SpikerCode, use **Atualizar**. O aplicativo baixa o instalador pelo canal existente, valida a assinatura Ed25519, o tamanho e o SHA-256, fecha e reabre após instalar. Não é necessário baixar manualmente pelo navegador. Instalações para todos os usuários podem solicitar a autorização normal do Windows.
 
-A pasta original do projeto continha o desktop apenas como build compilado. O código-fonte original da interface Electron e da CLI não estava disponível nessa pasta. Este repositório contém os arquivos-fonte encontrados e os recursos gráficos.
+O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.2-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
 
-Para executar o desktop a partir de uma cópia local, os atalhos esperam o runtime em `electron/electron.exe` e o build em `desktop-pkg/out/`. A CLI procura um executável em `desktop-pkg/resources/`. O instalador em `installer/SpikerCode-Setup.iss` depende desses arquivos de build e das dependências locais do pacote desktop.
+## Conversas e arquivos
 
-## SpikerGateway padrão
+- O aplicativo continua usando `%APPDATA%\ai.spikercode.desktop` para dados e preferências do Desktop.
+- O diretório `xdg\data\opencode` permanece no mesmo lugar. Quando existe `opencode-local.db`, ele continua sendo o banco escolhido; os arquivos WAL/SHM não são movidos ou apagados.
+- As configurações ficam em `%USERPROFILE%\.config\opencode`. Arquivos existentes são preservados; configurações antigas do perfil são copiadas somente quando o destino ainda não existe.
+- Projetos, arquivos criados pelos usuários e diretórios de dados não fazem parte do payload do instalador e não são apagados pela atualização.
+- O serviço do SpikerCode usa `service-spikercode.json`, separado do serviço padrão do OpenCode. Isso não altera os provedores, credenciais ou permissões já configurados.
+- O novo instalador não remove pastas antigas do aplicativo que possam conter arquivos do usuário. O código antigo foi substituído na árvore atual do repositório e continua recuperável pelo histórico Git.
 
-O catálogo usa `spikergateway/auto` como padrão, em `https://spikergateway.borgesnatan09.workers.dev/desktop/v1`. As outras sete opções também ficam disponíveis no seletor:
+## WarpRotate
 
-- `kilo/nvidia/nemotron-3.5-super-vl:free`
-- `kilo/recursive/flint-v1.1:free`
-- `kilo/nvidia/nemotron-3-ultra-550b-a55b:free`
-- `kilo/reflection/beam-contributor`
-- `kilo/stealth/glyph-cluster`
-- `openrouter/particle-ai/particle-1:free`
-- `beatapi/glm-5.3-flash-free`
+O instalador baixa o cliente oficial Cloudflare WARP quando ele não existe no computador, valida a assinatura Authenticode da Cloudflare e inicia o MSI com a elevação normal do Windows. A dependência é instalada para o computador, inclusive quando o SpikerCode é instalado por usuário. Se o download ou a instalação falhar, a instalação do SpikerCode informa o erro.
 
-Na versão 2.2.12, o instalador inclui o catálogo e usa a rota pública de desktop. Uma instalação nova funciona sem cadastrar chave ou variável de ambiente. `spikercode-desktop` é um identificador público do cliente, não uma credencial privada. A rota mantém os limites por IP e o limite compartilhado do gateway, e usa somente os provedores gratuitos do catálogo. O serviço Venice dos planos pagos fica separado.
+No primeiro uso, abra o Cloudflare WARP, aceite os termos diretamente no cliente e conecte em modo WARP. O SpikerCode reutiliza a instalação e o registro existentes. **WarpRotate** desconecta e reconecta o túnel, aguarda a conexão e verifica o tráfego pelo endpoint de diagnóstico da Cloudflare. O resultado informa se o IP permaneceu igual; reconectar não garante um novo IP. A operação afeta a conexão do computador e pode interromper requisições em andamento.
 
-As rotas originais de chat `/v1` e `/private/v1` continuam exigindo suas credenciais privadas. Nenhuma dessas credenciais é incluída no pacote do desktop.
+As listas antigas de proxies são preservadas como arquivos pessoais, mas não são mais utilizadas. O endereço local do ProxyRotate é removido do ambiente do serviço na migração. Não há rotação por limites, créditos ou respostas dos provedores.
 
-Para aplicar a integração em um pacote desktop existente, com Node.js instalado:
+## Instruções e prompt
+
+**Instruções** lê e salva diretamente o `AGENTS.md` da pasta de configuração. Desligar preserva o arquivo e deixa de aplicar seu conteúdo às novas chamadas, inclusive na mesma conversa. Instruções dos projetos são independentes. O texto não é duplicado nas preferências de aparência.
+
+**Melhorar** usa o modelo conectado ou organiza o pedido localmente quando ele estiver indisponível, informando o modo usado. **Desfazer** restaura o texto anterior. Melhorar não envia o prompt como tarefa de execução.
+
+## Código e build
+
+- `app/` contém as personalizações do Desktop e a integração do canal assinado.
+- `runtime/` contém migração de perfil, inicializadores, integração WARP e controle do AGENTS.
+- `upstream/spikercode.patch` contém as alterações do CLI contra o commit `d98c6c183c72d0f9aa66108721b2a27c04936df2` de `anomalyco/opencode` (`v2.5.1`).
+- `installer/` contém o instalador Inno Setup, com o AppId legado preservado.
+
+Use Node 26 e Bun 1.4.4 para reproduzir o build. Faça checkout do upstream fixado, aplique o patch e instale as dependências do workspace. Compile o CLI com:
 
 ```powershell
-node core/configure-spiker-gateway.mjs --app-root 'C:\caminho\SpikerCode'
+$env:OPENCODE_VERSION='2.5.2'
+$env:OPENCODE_CHANNEL='spikercode'
+$env:OPENCODE_TARGET='windows-x64-baseline'
+$env:SPIKERCODE_CLI_NAME='SpikerCode'
+bun run packages/cli/script/build.ts --skip-install --skip-web-ui --skip-ripgrep --outdir=C:/build/spikercode-cli
 ```
 
-Copie antes `desktop-pkg/resources/spiker-gateway.json` para o mesmo caminho dentro do pacote de destino. Para também mudar o padrão de um perfil existente, acrescente `--profile-config 'C:\caminho\opencode.jsonc'`. O comando preserva outros provedores, opções e uma credencial já configurada para o gateway, salva os originais em `*.before-spikergateway.bak` e pode ser executado novamente. Arquivos com comentários JSONC são preservados e exigem edição manual. No build compilado atual, também instala o carregador de credencial privada no ponto de inicialização `installLocalInstructions`. O desktop deve carregar `spiker-model-catalog.json` via `OPENCODE_CONFIG`, como o pacote local atual; a CLI já faz isso pelo atalho.
+O Desktop carrega sua própria interface e desativa a interface web embutida do CLI. Ripgrep permanece disponível pelo mecanismo normal de dependências do motor.
 
-Verificação local:
+Obtenha o Desktop oficial `opencode-desktop-win-x64.exe` de `anomalyco/opencode` v2.5.1, extraia seu `resources/app.asar`, `app.asar.unpacked` e o runtime Electron. Com as dependências deste repositório instaladas, monte o payload:
 
 ```powershell
-node --test core/configure-spiker-gateway.test.mjs
+npm ci
+node scripts/build-release.mjs --desktop-asar C:/upstream/resources/app.asar --engine-root C:/upstream --cli C:/build/spikercode-cli/cli-windows-x64-baseline/bin/opencode.exe
 ```
 
-Em 6 de dezembro de 2026, a rota pública respondeu a uma conversa real sem chave privada. O motor do SpikerCode, iniciado com perfil limpo, criou uma sessão e respondeu pelo provedor padrão `spikergateway/auto`. Os testes de migração preservaram outras configurações e os testes do gateway confirmaram que as rotas privadas e os limitadores continuam ativos. O cliente de linha de comando `run --server` não concluiu no teste automatizado; a validação de conversa foi feita pela API do motor usada pelo desktop.
+Compile `installer/SpikerCode-Setup.iss` com Inno Setup 6. Para publicar, use o script com a chave Ed25519 local protegida por DPAPI e uma credencial GitHub autorizada. A publicação é feita primeiro como rascunho; cada asset é verificado antes de marcar a release como mais recente.
 
-## Publicar o auto-update
+## Testes
 
-A distribuição usa um instalador `SpikerCode-VERSAO-Setup.exe`, um arquivo SHA-256 e o manifesto `update.json` assinado com Ed25519. O aplicativo verifica a assinatura do manifesto, o tamanho e o hash antes de instalar. A chave privada do atualizador permanece protegida por DPAPI no computador de publicação e não é versionada.
+`npm test` executa testes de preservação de perfis, instruções, compositor e reconexão WARP. O build também deve ser verificado com um perfil temporário contendo conversas e arquivos antes de publicar.
 
-`installer/Build-UpdateRelease.ps1` monta um staging sem backups, logs, arquivos de segredo ou estado pessoal, e distribui somente o catálogo público. `installer/publish-release.mjs` recebe `--installer`, `--notes-file` e `--target-commit`; cria um rascunho, verifica os arquivos enviados e publica a release como mais recente.
-
-Por padrão, o publicador também exige assinatura Authenticode válida. A opção explícita `--allow-unsigned-installer` é usada quando a publicação foi autorizada sem certificado público do Windows. Essa opção mantém obrigatórias a assinatura Ed25519 do manifesto, a correspondência da chave com o aplicativo e as verificações de versão, tamanho e SHA-256. O instalador 2.2.12 não possui certificado Authenticode público do Windows.
+O SpikerCode preserva os direitos e a licença MIT do OpenCode e distribui os avisos de licença dos runtimes incluídos.

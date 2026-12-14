@@ -1,0 +1,971 @@
+diff --git a/packages/cli/script/build.ts b/packages/cli/script/build.ts
+index 6e5b639..f0bffdb 100755
+--- a/packages/cli/script/build.ts
++++ b/packages/cli/script/build.ts
+@@ -240,7 +240,7 @@ export default { path: file, sha256: ${JSON.stringify(ripgrep.sha256)} }`
+     },
+     define: {
+       OPENCODE_VERSION: `'${Script.version}'`,
+-      OPENCODE_CLI_NAME: "'opencode'",
++      OPENCODE_CLI_NAME: JSON.stringify(process.env.SPIKERCODE_CLI_NAME ?? "opencode"),
+       OPENCODE_CHANNEL: `'${Script.channel}'`,
+       OPENCODE_ARTIFACT: `'cli'`,
+       ...(highlights ? { OPENCODE_RELEASE_HIGHLIGHTS: JSON.stringify(highlights) } : {}),
+diff --git a/packages/cli/src/acp/error.ts b/packages/cli/src/acp/error.ts
+index 77fe7ee..2f5cd99 100644
+--- a/packages/cli/src/acp/error.ts
++++ b/packages/cli/src/acp/error.ts
+@@ -129,7 +129,7 @@ export function toRequestError(error: Error): RequestError {
+         error.safeMessage,
+       )
+     case "ACPServerUnavailableError":
+-      return RequestError.internalError({ errorName: "ServerUnavailable" }, "OpenCode server is unavailable")
++      return RequestError.internalError({ errorName: "ServerUnavailable" }, "SpikerCode server is unavailable")
+   }
+   const exhaustive: never = error
+   return exhaustive
+diff --git a/packages/cli/src/acp/service.ts b/packages/cli/src/acp/service.ts
+index c439d72..61106e4 100644
+--- a/packages/cli/src/acp/service.ts
++++ b/packages/cli/src/acp/service.ts
+@@ -137,7 +137,7 @@ export function make(input: {
+       }
+       if (params.clientCapabilities?._meta?.["terminal-auth"] === true) {
+         authMethod._meta = {
+-          "terminal-auth": { command: "opencode", args: ["auth", "login"], label: "OpenCode Login" },
++          "terminal-auth": { command: "opencode", args: ["auth", "login"], label: "SpikerCode Login" },
+         }
+       }
+       return {
+@@ -151,7 +151,7 @@ export function make(input: {
+         },
+         authMethods: [authMethod],
+         _meta: { steering: { supported: true } },
+-        agentInfo: { name: "OpenCode", version: OPENCODE_VERSION },
++        agentInfo: { name: "SpikerCode", version: OPENCODE_VERSION },
+       }
+     }),
+     authenticate: Effect.fnUntraced(function* (params) {
+diff --git a/packages/cli/src/acp/translate.ts b/packages/cli/src/acp/translate.ts
+index c245719..66d0e4b 100644
+--- a/packages/cli/src/acp/translate.ts
++++ b/packages/cli/src/acp/translate.ts
+@@ -156,7 +156,7 @@ export function failure(state: TurnState) {
+   if (error?.type === "provider.auth") return new ACPError.AuthRequiredError()
+   if (error && error.type !== "aborted" && error.type !== "provider.content-filter") {
+     return new ACPError.ServiceFailureError({
+-      safeMessage: error.message || "OpenCode prompt failed",
++      safeMessage: error.message || "SpikerCode prompt failed",
+       service: "session",
+       errorName: error.type,
+       status: error.status,
+diff --git a/packages/cli/src/commands/commands.ts b/packages/cli/src/commands/commands.ts
+index 3f92820..91e6deb 100644
+--- a/packages/cli/src/commands/commands.ts
++++ b/packages/cli/src/commands/commands.ts
+@@ -70,13 +70,13 @@ const LoginParams = {
+   ),
+ }
+ 
+-const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "opencode", {
+-  description: "OpenCode command line interface",
++const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "SpikerCode", {
++  description: "SpikerCode command line interface",
+   params: {
+     ...ServerParams,
+     ...PermissionParams,
+     directory: Argument.String("directory").pipe(
+-      Argument.withDescription("Directory to start OpenCode in"),
++      Argument.withDescription("Directory to start SpikerCode in"),
+       Argument.optional,
+     ),
+     continue: Flag.Boolean("continue").pipe(
+@@ -93,7 +93,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
+   },
+   commands: [
+     Spec.make("upgrade", {
+-      description: "Upgrade OpenCode to the latest or a specific version",
++      description: "Upgrade SpikerCode to the latest or a specific version",
+       aliases: ["update"],
+       params: {
+         target: Argument.String("target").pipe(
+@@ -108,7 +108,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
+       },
+     }),
+     Spec.make("uninstall", {
+-      description: "Uninstall OpenCode, keeping session data, configuration, and state",
++      description: "Uninstall SpikerCode, keeping session data, configuration, and state",
+       params: {
+         dryRun: Flag.Boolean("dry-run").pipe(
+           Flag.withDescription("Show what would be removed without removing"),
+@@ -418,7 +418,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
+       },
+     }),
+     Spec.make("run", {
+-      description: "Run OpenCode with a message",
++      description: "Run SpikerCode with a message",
+       globalFlags: ServerFlags,
+       params: {
+         message: Argument.String("message").pipe(
+diff --git a/packages/cli/src/commands/handlers/auth/login.ts b/packages/cli/src/commands/handlers/auth/login.ts
+index 0653b9e..09cb111 100644
+--- a/packages/cli/src/commands/handlers/auth/login.ts
++++ b/packages/cli/src/commands/handlers/auth/login.ts
+@@ -78,7 +78,7 @@ const findIntegration = Effect.fn("cli.auth.login.integration")(function* (clien
+   return yield* resolveIntegration(integrations, id)
+ })
+ 
+-// OpenCode Go connects through OpenCode, so it's only offered to people who already saved a Go key.
++// OpenCode Go connects through SpikerCode, so it's only offered to people who already saved a Go key.
+ export function loginChoices(integrations: IntegrationInfo[]): IntegrationChoice[] {
+   return integrations
+     .filter((integration) => connectMethods(integration).length > 0)
+diff --git a/packages/cli/src/commands/handlers/default.ts b/packages/cli/src/commands/handlers/default.ts
+index a301249..02e61b2 100644
+--- a/packages/cli/src/commands/handlers/default.ts
++++ b/packages/cli/src/commands/handlers/default.ts
+@@ -60,7 +60,7 @@ export default Runtime.handler(Commands, (input) =>
+       },
+     }).pipe(
+       Effect.tapError(() =>
+-        Effect.promise(() => preflight.fail("OpenCode update could not start the new background service")),
++        Effect.promise(() => preflight.fail("SpikerCode update could not start the new background service")),
+       ),
+     )
+     const session = Option.getOrUndefined(input.session)
+diff --git a/packages/cli/src/commands/handlers/machine/common.ts b/packages/cli/src/commands/handlers/machine/common.ts
+index e9f934e..906060b 100644
+--- a/packages/cli/src/commands/handlers/machine/common.ts
++++ b/packages/cli/src/commands/handlers/machine/common.ts
+@@ -106,7 +106,7 @@ export function formatMachineDetails(status: MachineStatus) {
+   if (reason.type === "protocol-error")
+     return "worker sent a first message this server can't read; update opencode-worker on that machine"
+   const update =
+-    reason.worker < reason.server ? "update opencode-worker on that machine" : "update OpenCode on this server"
++    reason.worker < reason.server ? "update opencode-worker on that machine" : "update SpikerCode on this server"
+   return `worker speaks protocol ${reason.worker}, this server needs ${reason.server}; ${update}`
+ }
+ 
+diff --git a/packages/cli/src/commands/handlers/pair.ts b/packages/cli/src/commands/handlers/pair.ts
+index 2a208a8..53ac6d4 100644
+--- a/packages/cli/src/commands/handlers/pair.ts
++++ b/packages/cli/src/commands/handlers/pair.ts
+@@ -74,7 +74,7 @@ export default Runtime.handler(
+ )
+ 
+ export const remoteWarning = [
+-  "This will expose your OpenCode server to the internet.",
++  "This will expose your SpikerCode server to the internet.",
+   "Traffic is end-to-end encrypted, and access requires your server password.",
+   "To pair locally instead, run `opencode pair` without the --remote flag.",
+ ].join(EOL)
+diff --git a/packages/cli/src/commands/handlers/uninstall.ts b/packages/cli/src/commands/handlers/uninstall.ts
+index 7f6393c..729296d 100644
+--- a/packages/cli/src/commands/handlers/uninstall.ts
++++ b/packages/cli/src/commands/handlers/uninstall.ts
+@@ -14,7 +14,7 @@ import { errorMessage } from "../../util/error"
+ export default Runtime.handler(
+   Commands.commands.uninstall,
+   Effect.fn("cli.uninstall")(function* (input) {
+-    intro("Uninstall OpenCode")
++    intro("Uninstall SpikerCode")
+     const fs = yield* FileSystem.FileSystem
+     const global = yield* Global.Service
+     const updater = yield* Updater.Service
+@@ -29,7 +29,7 @@ export default Runtime.handler(
+     const shell = method === "curl" ? yield* shellConfigs(global.home) : []
+ 
+     log.info(`Installation method: ${method ?? "unknown"}`)
+-    log.message("The following global files will be removed (shared by OpenCode versions and channels):")
++    log.message("The following global files will be removed (shared by SpikerCode versions and channels):")
+     if (yield* fs.exists(global.cache)) log.info(`  Cache: ${global.cache}`)
+     services.forEach((name) =>
+       log.info(`  Stop background service and persistent terminals: ${path.join(global.state, name)}`),
+@@ -70,7 +70,7 @@ export default Runtime.handler(
+       )
+     }
+ 
+-    // Links that keep an older OpenCode replaceable may still run; move them so the cache can go.
++    // Links that keep an older SpikerCode replaceable may still run; move them so the cache can go.
+     if (process.platform === "win32") yield* RetainedImage.relocate(global.cache, global.tmp)
+     const errors: string[] = []
+     progress.start("Removing Cache...")
+diff --git a/packages/cli/src/commands/handlers/upgrade.ts b/packages/cli/src/commands/handlers/upgrade.ts
+index b29b593..602333e 100644
+--- a/packages/cli/src/commands/handlers/upgrade.ts
++++ b/packages/cli/src/commands/handlers/upgrade.ts
+@@ -17,14 +17,14 @@ export default Runtime.handler(
+       if (!method)
+         return yield* Effect.fail(
+           (yield* updater.managed(Option.getOrUndefined(input.target))) ??
+-            new Error("Could not detect the installation method. Pass --method to choose how to upgrade OpenCode."),
++            new Error("Could not detect the installation method. Pass --method to choose how to upgrade SpikerCode."),
+         )
+ 
+       log.info(`Using method: ${method}`)
+       const target = Option.getOrUndefined(input.target) ?? (yield* updater.latest(method))
+       const version = target.trim().replace(/^v/, "")
+       if (version === OPENCODE_VERSION) {
+-        log.warn(`OpenCode upgrade skipped: ${version} is already installed`)
++        log.warn(`SpikerCode upgrade skipped: ${version} is already installed`)
+         outro("Done")
+         return
+       }
+diff --git a/packages/cli/src/index.ts b/packages/cli/src/index.ts
+index 1440a9a..f1002d5 100755
+--- a/packages/cli/src/index.ts
++++ b/packages/cli/src/index.ts
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env bun
+ 
++
+ import { ensurePluginRuntime } from "@opencode/plugin/runtime"
+ import { NodeRuntime, NodeServices } from "@effect/platform-node"
+ import { Cause, Effect } from "effect"
+diff --git a/packages/cli/src/services/server-connection.ts b/packages/cli/src/services/server-connection.ts
+index bb18f10..368cd64 100644
+--- a/packages/cli/src/services/server-connection.ts
++++ b/packages/cli/src/services/server-connection.ts
+@@ -27,8 +27,8 @@ export type Resolved = {
+ export const resolve = Effect.fn("cli.server-connection.resolve")(function* (args: Args = {}) {
+   const serverFlag = yield* Effect.serviceOption(Server).pipe(Effect.map(Option.flatten))
+   const standaloneFlag = yield* Effect.serviceOption(Standalone)
+-  const server = args.server ?? Option.getOrUndefined(serverFlag)
+   const standalone = args.standalone ?? Option.getOrElse(standaloneFlag, () => false)
++  const server = args.server ?? Option.getOrUndefined(serverFlag) ?? (standalone ? undefined : process.env.SPIKERCODE_SERVER_URL)
+   if (server !== undefined && standalone)
+     return yield* Effect.fail(new Error("--server and --standalone cannot be combined"))
+   if (server !== undefined) {
+diff --git a/packages/cli/src/services/update-preflight.tsx b/packages/cli/src/services/update-preflight.tsx
+index 4bd02a2..4525710 100644
+--- a/packages/cli/src/services/update-preflight.tsx
++++ b/packages/cli/src/services/update-preflight.tsx
+@@ -22,7 +22,7 @@ import {
+   untrack,
+ } from "solid-js"
+ 
+-const stages = ["Keeping your session safe", "Starting the new background service", "Loading OpenCode"] as const
++const stages = ["Keeping your session safe", "Starting the new background service", "Loading SpikerCode"] as const
+ const stageFloor = 480
+ const transitionDuration = 420
+ const completionHold = 650
+@@ -327,7 +327,7 @@ function UpdateFooter(props: {
+   const statusSweep = createSweep()
+   const runningHeader = () =>
+     phrase(
+-      ["OpenCode", colors.muted, true],
++      ["SpikerCode", colors.muted, true],
+       ["is updating", colors.muted],
+       ...(props.from
+         ? ([
+@@ -339,11 +339,11 @@ function UpdateFooter(props: {
+       [OPENCODE_VERSION, colors.accent],
+     )
+   const completedHeader = phrase(
+-    ["OpenCode", colors.muted, true],
++    ["SpikerCode", colors.muted, true],
+     ["updated to", colors.muted],
+     [OPENCODE_VERSION, colors.accent],
+   )
+-  const pausedHeader = phrase(["OpenCode", colors.muted, true], ["update paused", colors.muted])
++  const pausedHeader = phrase(["SpikerCode", colors.muted, true], ["update paused", colors.muted])
+   const outcomeStatus = () =>
+     props.outcome() === "success"
+       ? [...styled("✓", colors.success), ...styled(" Ready", colors.text)]
+diff --git a/packages/cli/src/services/updater.ts b/packages/cli/src/services/updater.ts
+index 0c38bab..d05d748 100644
+--- a/packages/cli/src/services/updater.ts
++++ b/packages/cli/src/services/updater.ts
+@@ -49,7 +49,7 @@ const decodeManifestVersion = Schema.decodeUnknownOption(
+ )
+ 
+ const installNames: Record<Method, string> = {
+-  curl: "The OpenCode installer",
++  curl: "The SpikerCode installer",
+   npm: "npm",
+   pnpm: "pnpm",
+   bun: "Bun",
+@@ -244,8 +244,8 @@ const make = Effect.gen(function* () {
+     if (bash && (yield* fs.exists(bash).pipe(Effect.orElseSucceed(() => false)))) return bash
+     return yield* Effect.fail(
+       new UpgradeError({
+-        title: "Git Bash is required to update OpenCode",
+-        detail: "The OpenCode installer runs with Git Bash on Windows, and it was not found.",
++        title: "Git Bash is required to update SpikerCode",
++        detail: "The SpikerCode installer runs with Git Bash on Windows, and it was not found.",
+         retry: "Install Git for Windows or set OPENCODE_GIT_BASH_PATH, then run opencode upgrade again.",
+       }),
+     )
+@@ -329,7 +329,7 @@ const make = Effect.gen(function* () {
+       catch: (cause) =>
+         new UpgradeError(
+           {
+-            title: "Could not check for OpenCode updates",
++            title: "Could not check for SpikerCode updates",
+             detail: errorDetail(cause),
+             retry: "Check your network, then run opencode upgrade again.",
+           },
+@@ -339,7 +339,7 @@ const make = Effect.gen(function* () {
+     if (!response.ok)
+       return yield* Effect.fail(
+         new UpgradeError({
+-          title: "Could not check for OpenCode updates",
++          title: "Could not check for SpikerCode updates",
+           detail: `The update service returned HTTP ${response.status}.`,
+           retry: "Try again in a few minutes.",
+         }),
+@@ -350,7 +350,7 @@ const make = Effect.gen(function* () {
+         catch: (cause) =>
+           new UpgradeError(
+             {
+-              title: "Could not read the OpenCode update information",
++              title: "Could not read the SpikerCode update information",
+               detail: errorDetail(cause),
+               retry: "Try again in a few minutes.",
+             },
+@@ -362,7 +362,7 @@ const make = Effect.gen(function* () {
+     if (!version || !packageName)
+       return yield* Effect.fail(
+         new UpgradeError({
+-          title: "Could not read the OpenCode update information",
++          title: "Could not read the SpikerCode update information",
+           detail: "The update service returned incomplete release information.",
+           retry: "Try again in a few minutes.",
+         }),
+@@ -375,7 +375,7 @@ const make = Effect.gen(function* () {
+     const failure = (detail: string, cause?: unknown) =>
+       new UpgradeError(
+         {
+-          title: "Could not check for OpenCode updates",
++          title: "Could not check for SpikerCode updates",
+           detail,
+           command: ["winget", "search", ...wingetArgs].join(" "),
+           retry: "Fix the issue above, then run opencode upgrade again.",
+@@ -407,10 +407,10 @@ const make = Effect.gen(function* () {
+ 
+   const managedError = (owner: { name: string; command: string }, target: string) =>
+     new UpgradeError({
+-      title: `OpenCode is managed by ${owner.name}`,
+-      detail: `This copy was installed with ${owner.name}, which keeps its own record of the installed version, so OpenCode won't update it directly.`,
++      title: `SpikerCode is managed by ${owner.name}`,
++      detail: `This copy was installed with ${owner.name}, which keeps its own record of the installed version, so SpikerCode won't update it directly.`,
+       command: `${owner.command}${target}`,
+-      retry: "Run the command above, then restart OpenCode.",
++      retry: "Run the command above, then restart SpikerCode.",
+     })
+ 
+   const managedMessage = (error: UpgradeError) => `${error.title}. Update it with ${error.command}`
+@@ -456,7 +456,7 @@ const make = Effect.gen(function* () {
+     const failure = (detail: string, cause?: unknown) =>
+       new UpgradeError(
+         {
+-          title: input.title ?? `${installNames[input.method]} could not install OpenCode`,
++          title: input.title ?? `${installNames[input.method]} could not install SpikerCode`,
+           detail,
+           command: (input.displayCommand ?? input.command).join(" "),
+           retry: input.retry ?? "Fix the issue above, then run opencode upgrade again.",
+@@ -516,7 +516,7 @@ const make = Effect.gen(function* () {
+     }
+     yield* Effect.scoped(
+       Effect.gen(function* () {
+-        // Other OpenCode processes may be installing at the same time. Wait longer than the
++        // Other SpikerCode processes may be installing at the same time. Wait longer than the
+         // slowest install (curl runs two 5-minute commands).
+         yield* flock.acquire("cli-upgrade", undefined, { timeoutMs: Duration.toMillis("15 minutes") })
+         if (method === "bun") {
+@@ -541,7 +541,7 @@ const make = Effect.gen(function* () {
+             method,
+             command: ["curl", "-fsSL", "-o", installer, "https://opencode.ai/v2/install"],
+             displayCommand: ["curl", "-fsSL", "https://opencode.ai/v2/install"],
+-            title: "Could not download the OpenCode installer",
++            title: "Could not download the SpikerCode installer",
+             retry: "Check your network, then run opencode upgrade again.",
+           })
+           return yield* retaining(
+@@ -550,7 +550,7 @@ const make = Effect.gen(function* () {
+               method,
+               command: [bash, installer, "--version", version, "--no-modify-path"],
+               displayCommand: ["opencode", "upgrade", version, "--method", "curl"],
+-              title: "The OpenCode installer failed",
++              title: "The SpikerCode installer failed",
+             }),
+           )
+         }
+@@ -579,7 +579,7 @@ const make = Effect.gen(function* () {
+           ? cause
+           : new UpgradeError(
+               {
+-                title: "Could not prepare the OpenCode upgrade",
++                title: "Could not prepare the SpikerCode upgrade",
+                 detail: errorDetail(cause),
+                 retry: "Fix the issue above, then run opencode upgrade again.",
+               },
+@@ -597,7 +597,7 @@ const make = Effect.gen(function* () {
+     if (installed !== version)
+       return yield* Effect.fail(
+         new UpgradeError({
+-          title: `${installNames[method]} did not update this copy of OpenCode`,
++          title: `${installNames[method]} did not update this copy of SpikerCode`,
+           detail: `${installNames[method]} reported success, but ${executable} is still version ${installed ?? "unknown"}.`,
+           retry: `Update the copy at ${executable} with the package manager that installed it, then run opencode upgrade again.`,
+         }),
+@@ -630,7 +630,7 @@ const make = Effect.gen(function* () {
+       yield* Effect.logInfo("update check done", { action: "up-to-date" })
+       return undefined
+     }
+-    yield* Effect.logInfo("OpenCode update available", { current, latest: version, action: next })
++    yield* Effect.logInfo("SpikerCode update available", { current, latest: version, action: next })
+     return { policy, version }
+   })
+ 
+@@ -643,7 +643,7 @@ const make = Effect.gen(function* () {
+     const current = yield* Ref.get(installedVersion)
+     yield* upgrade(detected, version)
+     yield* Ref.set(installedVersion, version)
+-    yield* Effect.logInfo("updated OpenCode", { from: current, to: version, method: detected })
++    yield* Effect.logInfo("updated SpikerCode", { from: current, to: version, method: detected })
+     return true
+   })
+ 
+@@ -663,7 +663,7 @@ const make = Effect.gen(function* () {
+     if (OPENCODE_LOCAL)
+       return {
+         type: "unavailable" as const,
+-        message: "This build runs from a source checkout. Use an installed OpenCode release to check for updates.",
++        message: "This build runs from a source checkout. Use an installed SpikerCode release to check for updates.",
+       }
+     const detected = yield* method()
+     if (!detected && installedOwner) {
+diff --git a/packages/cli/src/version.ts b/packages/cli/src/version.ts
+index 54caec4..8b0083e 100644
+--- a/packages/cli/src/version.ts
++++ b/packages/cli/src/version.ts
+@@ -5,8 +5,8 @@ declare const OPENCODE_CHANNEL: string
+ declare const OPENCODE_ARTIFACT: string
+ declare const OPENCODE_RELEASE_HIGHLIGHTS: string
+ 
+-const version = typeof OPENCODE_VERSION === "string" ? OPENCODE_VERSION : "local"
+-const channel = typeof OPENCODE_CHANNEL === "string" ? OPENCODE_CHANNEL : "local"
++const version = typeof OPENCODE_VERSION === "string" ? OPENCODE_VERSION : "2.5.1"
++const channel = typeof OPENCODE_CHANNEL === "string" ? OPENCODE_CHANNEL : "latest"
+ const artifact = typeof OPENCODE_ARTIFACT === "string" ? OPENCODE_ARTIFACT : "cli"
+ // Stable release builds embed the release notes' Highlights; every other build has none.
+ const highlights =
+diff --git a/packages/tui/src/app.tsx b/packages/tui/src/app.tsx
+index 5cfb935..244e439 100644
+--- a/packages/tui/src/app.tsx
++++ b/packages/tui/src/app.tsx
+@@ -668,14 +668,14 @@ function App() {
+     if (!terminalTitleEnabled()) return
+ 
+     if (route.data.type === "home") {
+-      setTerminalTitle(renderer, "OpenCode")
++      setTerminalTitle(renderer, "SpikerCode")
+       return
+     }
+ 
+     if (route.data.type === "session") {
+       const title = session?.title
+       if (!title || isFallbackTitle(title)) {
+-        setTerminalTitle(renderer, "OpenCode")
++        setTerminalTitle(renderer, "SpikerCode")
+         return
+       }
+ 
+@@ -1090,7 +1090,7 @@ function App() {
+         ? [
+             {
+               name: "opencode.update",
+-              title: "Update OpenCode",
++              title: "Update SpikerCode",
+               slash: { name: "update" },
+               run: () => updater.open?.("manual"),
+               category: "System",
+diff --git a/packages/tui/src/attention.ts b/packages/tui/src/attention.ts
+index 544668d..0933de2 100644
+--- a/packages/tui/src/attention.ts
++++ b/packages/tui/src/attention.ts
+@@ -32,7 +32,7 @@ type AttentionHost = Attention & {
+   dispose(): void
+ }
+ 
+-const DEFAULT_TITLE = "OpenCode"
++const DEFAULT_TITLE = "SpikerCode"
+ const TITLE_LIMIT = 80
+ const MESSAGE_LIMIT = 240
+ const BUILTIN_SOUNDS: Record<AttentionSoundName, string> = {
+diff --git a/packages/tui/src/component/dialog-go-upsell.tsx b/packages/tui/src/component/dialog-go-upsell.tsx
+index 158c774..ad3a98b 100644
+--- a/packages/tui/src/component/dialog-go-upsell.tsx
++++ b/packages/tui/src/component/dialog-go-upsell.tsx
+@@ -259,7 +259,7 @@ function DialogGoUpsellConnect(props: { canContinue?: () => boolean; onSubscribe
+     if (closed || dialog.stack.length === 0) return false
+     if (!valid()) return null
+     if (announce) {
+-      toast.show({ variant: "success", message: `Connected ${integration()?.name ?? "OpenCode Console"}` })
++      toast.show({ variant: "success", message: `Connected ${integration()?.name ?? "SpikerCode Console"}` })
+     }
+     finish()
+     return true
+diff --git a/packages/tui/src/component/dialog-integration.tsx b/packages/tui/src/component/dialog-integration.tsx
+index 96286d6..9a4252e 100644
+--- a/packages/tui/src/component/dialog-integration.tsx
++++ b/packages/tui/src/component/dialog-integration.tsx
+@@ -68,7 +68,7 @@ const SUBMIT = Symbol("submit")
+ // Device-flow codes such as "R283-GOUEO"; when present they are copied instead of the URL.
+ const OAUTH_CODE = /[A-Z0-9]{4}-[A-Z0-9]{4,5}/
+ 
+-// OpenCode Go connects through OpenCode, so it's only listed for people who already saved a Go key.
++// OpenCode Go connects through SpikerCode, so it's only listed for people who already saved a Go key.
+ export function integrationOptions(list: IntegrationInfo[]) {
+   return list
+     .filter((integration) => integration.id !== "opencode-go" || credentialConnections(integration).length > 0)
+@@ -1333,7 +1333,7 @@ async function connected(
+   ])
+   toast.show({ variant: "success", message: `Connected ${integration.name}` })
+   if (onConnected) {
+-    // One integration can serve several providers, such as OpenCode's workspace models and OpenCode Go, so the
++    // One integration can serve several providers, such as SpikerCode's workspace models and OpenCode Go, so the
+     // model picker that follows lists all of them rather than the first.
+     onConnected(
+       (data.location.provider.list(location) ?? []).some(
+diff --git a/packages/tui/src/component/dialog-model.tsx b/packages/tui/src/component/dialog-model.tsx
+index f4e6d18..6e8ecdf 100644
+--- a/packages/tui/src/component/dialog-model.tsx
++++ b/packages/tui/src/component/dialog-model.tsx
+@@ -71,7 +71,7 @@ export function DialogModel(props: { integrationID?: string }) {
+ }
+ 
+ function DialogConnectedModels(props: {
+-  // Lists only the models of this integration's providers, such as OpenCode's workspace and OpenCode Go.
++  // Lists only the models of this integration's providers, such as SpikerCode's workspace and OpenCode Go.
+   integrationID?: string
+   onSelect: (providerID: string, modelID: string) => void
+   onConnect: () => void
+@@ -92,7 +92,7 @@ function DialogConnectedModels(props: {
+     if (newDesigns()) return favorite ? <FavoriteMarker /> : undefined
+     return isFreeModel(model) ? "Free" : undefined
+   }
+-  // OpenCode's own free models get their own group at the end of the list instead of joining "OpenCode".
++  // SpikerCode's own free models get their own group at the end of the list instead of joining "SpikerCode".
+   const freeGroup = (model: ModelInfo) =>
+     newDesigns() && !props.integrationID && model.providerID === "opencode" && isFreeModel(model)
+ 
+diff --git a/packages/tui/src/component/dialog-update.tsx b/packages/tui/src/component/dialog-update.tsx
+index bd4a56c..bb18607 100644
+--- a/packages/tui/src/component/dialog-update.tsx
++++ b/packages/tui/src/component/dialog-update.tsx
+@@ -85,7 +85,7 @@ export function DialogUpdate(props: {
+         <DialogHeader
+           title={
+             state().type === "installing"
+-              ? "Updating OpenCode"
++              ? "Updating SpikerCode"
+               : state().type === "available" || state().type === "failed"
+                 ? "Update available"
+                 : "Update"
+@@ -110,21 +110,21 @@ export function DialogUpdate(props: {
+             </Match>
+             <Match when={current.type === "available"}>
+               <text fg={theme.text.muted}>
+-                An update is available. After installing, you'll be prompted to restart OpenCode.
++                An update is available. After installing, you'll be prompted to restart SpikerCode.
+               </text>
+             </Match>
+             <Match when={current.type === "installing"}>
+               <Spinner shimmer={theme.text.base}>
+-                {current.type === "installing" ? `Installing OpenCode ${current.version}…` : ""}
++                {current.type === "installing" ? `Installing SpikerCode ${current.version}…` : ""}
+               </Spinner>
+             </Match>
+             <Match when={current.type === "installed"}>
+               <text fg={theme.text.muted} wrapMode="word">
+-                Update successful! Restart closes OpenCode, then run opencode to use the new version.
++                Update successful! Restart closes SpikerCode, then run opencode to use the new version.
+               </text>
+             </Match>
+             <Match when={current.type === "current"}>
+-              <text fg={theme.text.muted}>OpenCode is already up to date.</text>
++              <text fg={theme.text.muted}>SpikerCode is already up to date.</text>
+             </Match>
+             <Match when={current.type === "unavailable"}>
+               <text fg={theme.text.muted} wrapMode="word">
+diff --git a/packages/tui/src/component/error-component.tsx b/packages/tui/src/component/error-component.tsx
+index 48ad4b1..6c40278 100644
+--- a/packages/tui/src/component/error-component.tsx
++++ b/packages/tui/src/component/error-component.tsx
+@@ -117,7 +117,7 @@ export function ErrorComponent(props: { error: Error; reset: () => void; mode?:
+         {/* Headline */}
+         <box flexDirection="column" alignItems="center" flexShrink={0}>
+           <text attributes={TextAttributes.BOLD} fg={colors.text}>
+-            OpenCode crashed
++            SpikerCode crashed
+           </text>
+           <Show when={showSubtext()}>
+             <text fg={colors.muted}>An unexpected error stopped the session.</text>
+@@ -210,7 +210,7 @@ export function ErrorComponent(props: { error: Error; reset: () => void; mode?:
+                   ? "Clipboard write failed. Try again or report the crash manually."
+                   : "Copy the report and open a GitHub issue to help us fix this."}
+             </text>
+-            <text fg={colors.muted}>OpenCode {app.version}</text>
++            <text fg={colors.muted}>SpikerCode {app.version}</text>
+           </box>
+         </Show>
+       </box>
+@@ -229,7 +229,7 @@ function buildIssueURL(message: string, stack: string, version: string) {
+   url.searchParams.set("terminal", describeTerminal())
+   url.searchParams.set(
+     "reproduce",
+-    "Reported automatically from the OpenCode crash screen. If you can, describe what you were doing when it crashed.",
++    "Reported automatically from the SpikerCode crash screen. If you can, describe what you were doing when it crashed.",
+   )
+ 
+   // Budget the stack against the fully URL-encoded length (not the raw length) so
+@@ -238,7 +238,7 @@ function buildIssueURL(message: string, stack: string, version: string) {
+   // so measuring url.toString() is both correct and safe on any input.
+   const MAX_URL_LENGTH = 6000
+   const marker = "\n… (truncated)"
+-  const head = `The OpenCode TUI crashed with an unexpected error.\n\n**Error:** ${message}\n\n**Stack trace:**\n`
++  const head = `The SpikerCode TUI crashed with an unexpected error.\n\n**Error:** ${message}\n\n**Stack trace:**\n`
+   const setBody = (body: string) => url.searchParams.set("description", head + "```\n" + body + "\n```")
+ 
+   setBody(stack)
+diff --git a/packages/tui/src/component/logo.tsx b/packages/tui/src/component/logo.tsx
+index 2c3abc3..7155651 100644
+--- a/packages/tui/src/component/logo.tsx
++++ b/packages/tui/src/component/logo.tsx
+@@ -55,7 +55,7 @@ export function Logo() {
+         <For each={go.right.slice(1)}>
+           {(line) => <box flexDirection="row">{renderLine(line, theme.text.base, true)}</box>}
+         </For>
+-      ) : dimensions().width < 44 ? (
++      ) : dimensions().width < 50 ? (
+         <>
+           <For each={logo.left.slice(1)}>
+             {(line) => <box flexDirection="row">{renderLine(line, theme.text.muted, false)}</box>}
+diff --git a/packages/tui/src/component/prompt/index.tsx b/packages/tui/src/component/prompt/index.tsx
+index c220cf5..8f42d30 100644
+--- a/packages/tui/src/component/prompt/index.tsx
++++ b/packages/tui/src/component/prompt/index.tsx
+@@ -1746,7 +1746,7 @@ export function Prompt(props: PromptProps) {
+       variant: undefined,
+     },
+   )
+-  // What the workspace's limits leave for the selected model, once it is running low. Only OpenCode Console limits
++  // What the workspace's limits leave for the selected model, once it is running low. Only SpikerCode Console limits
+   // models, so only a model it serves loads them.
+   const limits = useUsageLimits()
+   createEffect(() => {
+diff --git a/packages/tui/src/component/terminal-pane.tsx b/packages/tui/src/component/terminal-pane.tsx
+index 43aca71..27c7c26 100644
+--- a/packages/tui/src/component/terminal-pane.tsx
++++ b/packages/tui/src/component/terminal-pane.tsx
+@@ -235,7 +235,7 @@ export function TerminalPane(props: {
+       }
+       if (message.type !== "attached") return
+       if (message.inputProtocol !== 1) {
+-        setFailure("Persistent terminal server is out of date; restart OpenCode")
++        setFailure("Persistent terminal server is out of date; restart SpikerCode")
+         next.close()
+         return
+       }
+diff --git a/packages/tui/src/component/usage.tsx b/packages/tui/src/component/usage.tsx
+index 13abc95..68b8c3c 100644
+--- a/packages/tui/src/component/usage.tsx
++++ b/packages/tui/src/component/usage.tsx
+@@ -26,7 +26,7 @@ import {
+ } from "../util/usage-limits"
+ 
+ /**
+- * The OpenCode Console limits on this location's models. Limits load once; `refresh` reloads them, since spend moves
++ * The SpikerCode Console limits on this location's models. Limits load once; `refresh` reloads them, since spend moves
+  * with every request, and keeps showing the ones already loaded meanwhile.
+  */
+ export function useUsageLimits() {
+@@ -40,7 +40,7 @@ export function useUsageLimits() {
+     return value ? modelUsage(value, model, providers().get(model.providerID)) : undefined
+   }
+   return {
+-    /** Undefined until loaded, and null when the location isn't signed in to OpenCode Console. */
++    /** Undefined until loaded, and null when the location isn't signed in to SpikerCode Console. */
+     info,
+     load: (refresh = false) => {
+       if (refresh) data.location.usage.invalidate(ref())
+@@ -51,7 +51,7 @@ export function useUsageLimits() {
+     /** The workspace's Go allowance, shown at the top of `/usage`. */
+     go: () => info()?.go,
+     served: (providerID: string) => servedByConsole(providers().get(providerID)),
+-    /** A paid model OpenCode Console serves without any limit on it. */
++    /** A paid model SpikerCode Console serves without any limit on it. */
+     unlimited: (model: ModelInfo) =>
+       Boolean(info()) &&
+       servedByConsole(providers().get(model.providerID)) &&
+@@ -144,7 +144,7 @@ export function DialogUsage() {
+       <Match when={limits.info() === null}>
+         <DialogLayout header={<DialogHeader title="Usage" />}>
+           <text fg={theme.text.muted} wrapMode="word">
+-            Sign in to OpenCode Console with /connect to see your workspace's usage limits.
++            Sign in to SpikerCode Console with /connect to see your workspace's usage limits.
+           </text>
+         </DialogLayout>
+       </Match>
+@@ -234,7 +234,7 @@ const GO_WINDOWS = [
+   ["monthly", "Monthly"],
+ ] as const
+ 
+-// Each warning shows once per model while OpenCode runs, however many sessions use the model.
++// Each warning shows once per model while SpikerCode runs, however many sessions use the model.
+ const warned = new Set<string>()
+ 
+ /** Reloads limits as the session's turns end, and warns once as the selected model runs low and once at its limit. */
+@@ -310,7 +310,7 @@ export function useLimitNotice(message: () => SessionMessageAssistant) {
+     if (error.status === 402 && limits.served(value.model.providerID))
+       return {
+         title: `${limits.info()?.workspace.name ?? "Your workspace"} is out of credits`,
+-        body: "Paid models are paused until an admin adds credits in OpenCode Console.",
++        body: "Paid models are paused until an admin adds credits in SpikerCode Console.",
+       }
+     return undefined
+   })
+diff --git a/packages/tui/src/config/index.tsx b/packages/tui/src/config/index.tsx
+index 8d7c474..78c4d49 100644
+--- a/packages/tui/src/config/index.tsx
++++ b/packages/tui/src/config/index.tsx
+@@ -256,7 +256,7 @@ export const Info = Schema.Struct({
+   }),
+   animations: Schema.optional(Schema.Boolean).annotate({ description: "Enable interface animations" }),
+   highlights: Schema.optional(Schema.Boolean).annotate({
+-    description: "Show the release highlights once after OpenCode updates",
++    description: "Show the release highlights once after SpikerCode updates",
+   }),
+   mouse: Schema.optional(Schema.Boolean).annotate({ description: "Enable terminal mouse capture" }),
+   cursor: Schema.optional(Cursor),
+diff --git a/packages/tui/src/context/keymap.tsx b/packages/tui/src/context/keymap.tsx
+index 298a7c7..d5dd228 100644
+--- a/packages/tui/src/context/keymap.tsx
++++ b/packages/tui/src/context/keymap.tsx
+@@ -187,7 +187,7 @@ export type { KeymapCommand, KeymapLayer } from "@opencode/plugin/tui/context"
+ export interface Keymap {
+   /** Dispatches a reachable command by ID. */
+   dispatch(id: string, input?: string): void
+-  /** Controls mutually exclusive OpenCode input modes. */
++  /** Controls mutually exclusive SpikerCode input modes. */
+   readonly mode: {
+     /** Returns the active mode. */
+     current(): string
+diff --git a/packages/tui/src/feature-plugins/sidebar/footer.tsx b/packages/tui/src/feature-plugins/sidebar/footer.tsx
+index c09a8be..9e5c5e2 100644
+--- a/packages/tui/src/feature-plugins/sidebar/footer.tsx
++++ b/packages/tui/src/feature-plugins/sidebar/footer.tsx
+@@ -54,7 +54,7 @@ export function SidebarOnboarding(props: { context: Plugin.Context; sessionID: s
+               ✕
+             </text>
+           </box>
+-          <text fg={props.context.theme.text.muted}>OpenCode includes free models so you can start immediately.</text>
++          <text fg={props.context.theme.text.muted}>SpikerCode includes free models so you can start immediately.</text>
+           <text fg={props.context.theme.text.muted}>
+             Connect from 75+ providers to use other models, including Claude, GPT, Gemini etc
+           </text>
+diff --git a/packages/tui/src/feature-plugins/system/storybook/highlights.tsx b/packages/tui/src/feature-plugins/system/storybook/highlights.tsx
+index cf03eca..061dedf 100644
+--- a/packages/tui/src/feature-plugins/system/storybook/highlights.tsx
++++ b/packages/tui/src/feature-plugins/system/storybook/highlights.tsx
+@@ -9,7 +9,7 @@ import { StoryFooter } from "./footer"
+ const items = [
+   {
+     title: "Built-In Worktree Tools",
+-    body: "Ask OpenCode to use `worktree_create`, `worktree_list`, and `worktree_remove` in Code Mode. You can create isolated worktrees, move sessions into them, and remove them with normal edit approval.",
++    body: "Ask SpikerCode to use `worktree_create`, `worktree_list`, and `worktree_remove` in Code Mode. You can create isolated worktrees, move sessions into them, and remove them with normal edit approval.",
+   },
+   {
+     title: "Safer Remote Pairing",
+@@ -17,7 +17,7 @@ const items = [
+   },
+   {
+     title: "Installable Web App",
+-    body: "Use Chrome or Edge’s Install button to install the OpenCode web app, including when it runs behind an authenticating proxy.",
++    body: "Use Chrome or Edge’s Install button to install the SpikerCode web app, including when it runs behind an authenticating proxy.",
+   },
+   {
+     title: "Clear Session Failures",
+diff --git a/packages/tui/src/feature-plugins/system/storybook/merman-layouts.tsx b/packages/tui/src/feature-plugins/system/storybook/merman-layouts.tsx
+index dc1a007..1c15897 100644
+--- a/packages/tui/src/feature-plugins/system/storybook/merman-layouts.tsx
++++ b/packages/tui/src/feature-plugins/system/storybook/merman-layouts.tsx
+@@ -11,7 +11,7 @@ const fixtures = [
+     id: "deployment",
+     title: "Deployment architecture",
+     source: `flowchart LR
+-  Client[OpenCode client]
++  Client[SpikerCode client]
+ 
+   subgraph CF[Cloudflare]
+     DNS[opencode.ai]
+diff --git a/packages/tui/src/logo.ts b/packages/tui/src/logo.ts
+index 8c570fb..4ce2201 100644
+--- a/packages/tui/src/logo.ts
++++ b/packages/tui/src/logo.ts
+@@ -1,9 +1,6 @@
+ export const logo = {
+-  left: ["                   ", "█▀▀█ █▀▀█ █▀▀█ █▀▀▄", "█__█ █__█ █^^^ █__█", "▀▀▀▀ █▀▀▀ ▀▀▀▀ ▀~~▀"],
++  left: ["                             ", "█▀▀▀ █▀▀█ ▀█▀  █ ▄▀ █▀▀▀ █▀▀█", "▀▀▀█ █▀▀▀  █   █▀▄  █▀▀  █▀█ ", "▀▀▀▀ █    ▄█▄  █  █ ▀▀▀▀ █  █"],
+   right: ["             ▄     ", "█▀▀▀ █▀▀█ █▀▀█ █▀▀█", "█___ █__█ █__█ █^^^", "▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀"],
+ }
+ 
+-export const go = {
+-  left: ["    ", "█▀▀▀", "█_^█", "▀▀▀▀"],
+-  right: ["    ", "█▀▀█", "█__█", "▀▀▀▀"],
+-}
++export const go = { left: ["", "Spiker"], right: ["", "SpikerCode"] }
+diff --git a/packages/tui/src/mini/footer.permission.tsx b/packages/tui/src/mini/footer.permission.tsx
+index 235aa5a..2b91a37 100644
+--- a/packages/tui/src/mini/footer.permission.tsx
++++ b/packages/tui/src/mini/footer.permission.tsx
+@@ -111,7 +111,7 @@ export function RejectField(props: {
+       minHeight={1}
+       maxHeight={3}
+       wrapMode="word"
+-      placeholder="Tell OpenCode what to do differently"
++      placeholder="Tell SpikerCode what to do differently"
+       placeholderColor={props.theme.muted}
+       textColor={props.theme.formfieldText}
+       focusedTextColor={props.theme.formfieldFocusedText}
+@@ -323,7 +323,7 @@ export function RunPermissionBody(props: {
+           {title()}
+         </text>
+         <Show when={!compact() && stage() === "reject"}>
+-          <text fg={props.theme.muted}>Tell OpenCode what to do differently</text>
++          <text fg={props.theme.muted}>Tell SpikerCode what to do differently</text>
+         </Show>
+       </box>
+ 
+diff --git a/packages/tui/src/mini/footer.prompt.tsx b/packages/tui/src/mini/footer.prompt.tsx
+index 6ed02af..152f37c 100644
+--- a/packages/tui/src/mini/footer.prompt.tsx
++++ b/packages/tui/src/mini/footer.prompt.tsx
+@@ -529,7 +529,7 @@ export function createPromptState(input: PromptInput): PromptState {
+         description: "compact older session context to free space",
+       } satisfies SlashOption,
+       ...EXIT_COMMANDS.map(
+-        (name) => ({ kind: "slash", name, display: `/${name}`, description: "close OpenCode" }) satisfies SlashOption,
++        (name) => ({ kind: "slash", name, display: `/${name}`, description: "close SpikerCode" }) satisfies SlashOption,
+       ),
+     ]
+     const hidden = new Set(builtins.map((item) => item.name))
+diff --git a/packages/tui/src/mini/runtime.lifecycle.ts b/packages/tui/src/mini/runtime.lifecycle.ts
+index 880ca08..710aa42 100644
+--- a/packages/tui/src/mini/runtime.lifecycle.ts
++++ b/packages/tui/src/mini/runtime.lifecycle.ts
+@@ -177,7 +177,7 @@ export async function createRuntimeLifecycle(input: LifecycleInput): Promise<Lif
+   if (mono) renderer.on(CliRenderEvents.EXTERNAL_OUTPUT, monoSnapshot)
+   const setTitle = (title?: string) => {
+     if (input.host.platform !== "linux") return
+-    if (!title || isFallbackTitle(title)) return setTerminalTitle(renderer, "OpenCode")
++    if (!title || isFallbackTitle(title)) return setTerminalTitle(renderer, "SpikerCode")
+     setTerminalTitle(renderer, `OC | ${title.length > 40 ? title.slice(0, 37) + "…" : title}`)
+   }
+   setTitle(input.sessionTitle)
+diff --git a/packages/tui/src/routes/session/permission.tsx b/packages/tui/src/routes/session/permission.tsx
+index 3618f19..1a9d5c0 100644
+--- a/packages/tui/src/routes/session/permission.tsx
++++ b/packages/tui/src/routes/session/permission.tsx
+@@ -325,7 +325,7 @@ function RejectPrompt(props: {
+           <text fg={theme.text.base}>Reject permission</text>
+         </box>
+         <box paddingLeft={1}>
+-          <text fg={theme.text.muted}>Tell OpenCode what to do differently</text>
++          <text fg={theme.text.muted}>Tell SpikerCode what to do differently</text>
+         </box>
+       </box>
+       <box
+diff --git a/packages/tui/src/util/connected-provider.ts b/packages/tui/src/util/connected-provider.ts
+index 9786c26..843be28 100644
+--- a/packages/tui/src/util/connected-provider.ts
++++ b/packages/tui/src/util/connected-provider.ts
+@@ -1,6 +1,6 @@
+ import type { IntegrationInfo, ModelInfo, ProviderInfo } from "@opencode/client"
+ 
+-// Any stored or detected connection, or a listed provider with models beyond the keyless OpenCode catalog, such as
++// Any stored or detected connection, or a listed provider with models beyond the keyless SpikerCode catalog, such as
+ // one declared only in config. Matches `anyConnection` in packages/app/src/providers/catalog/providers.ts.
+ export function hasConnectedProvider(input: {
+   integrations: readonly Pick<IntegrationInfo, "connections">[]
+diff --git a/packages/tui/src/util/error-details.ts b/packages/tui/src/util/error-details.ts
+index 552e383..e7c9c8d 100644
+--- a/packages/tui/src/util/error-details.ts
++++ b/packages/tui/src/util/error-details.ts
+@@ -8,14 +8,14 @@ export function errorDetails(input: { title: string; error: string; context?: st
+   return {
+     text,
+     prompt: [
+-      "Investigate why this OpenCode component failed in the current project.",
++      "Investigate why this SpikerCode component failed in the current project.",
+       text,
+       ...(input.diagnosticRef
+         ? [
+             `Find the server log entry matching reference ${input.diagnosticRef} and inspect its original cause. If the server logs are not accessible from this session, say so and ask for the matching log entry; do not infer the cause from the reference alone.`,
+           ]
+         : []),
+-      "Inspect the relevant project and global OpenCode configuration, startup or loading behavior, required environment variables or credentials, dependencies, and logs. Identify the root cause and recommend a fix. Do not expose credentials.",
++      "Inspect the relevant project and global SpikerCode configuration, startup or loading behavior, required environment variables or credentials, dependencies, and logs. Identify the root cause and recommend a fix. Do not expose credentials.",
+     ].join("\n\n"),
+   }
+ }
+diff --git a/packages/tui/src/util/tool-display.ts b/packages/tui/src/util/tool-display.ts
+index ef9b16b..c577da4 100644
+--- a/packages/tui/src/util/tool-display.ts
++++ b/packages/tui/src/util/tool-display.ts
+@@ -47,7 +47,7 @@ export function executeCallSummary(call: ExecuteCall) {
+ 
+ export function webSearchProviderName(provider: unknown) {
+   if (typeof provider !== "string" || !provider) return ""
+-  if (provider === "opencode") return "OpenCode"
++  if (provider === "opencode") return "SpikerCode"
+   return `${provider[0].toUpperCase()}${provider.slice(1)}`
+ }
+ 
+diff --git a/packages/tui/src/util/usage-limits.ts b/packages/tui/src/util/usage-limits.ts
+index 31ac68d..07f0427 100644
+--- a/packages/tui/src/util/usage-limits.ts
++++ b/packages/tui/src/util/usage-limits.ts
+@@ -1,6 +1,6 @@
+ import type { UsageLimitsBudget, UsageLimitsInfo } from "@opencode/client"
+ 
+-/** A model as the usage limits read it: its OpenCode IDs, its price and context window, and its provider. */
++/** A model as the usage limits read it: its SpikerCode IDs, its price and context window, and its provider. */
+ export type LimitedModel = {
+   readonly id: string
+   readonly providerID: string
+@@ -32,7 +32,7 @@ export type ModelUsage = {
+  */
+ export type UsageLevel = "plenty" | "low" | "out" | "reached"
+ 
+-/** OpenCode Console serves the model, so the workspace's limits can apply; OpenCode Go bills its own allowance. */
++/** SpikerCode Console serves the model, so the workspace's limits can apply; OpenCode Go bills its own allowance. */
+ export function servedByConsole(provider: LimitedProvider | undefined) {
+   return provider?.integrationID === "opencode" && provider.id !== "opencode-go"
+ }
+@@ -91,7 +91,7 @@ export function formatReset(at: number) {
+   return date.getHours() === 0 && date.getMinutes() === 0 ? day : `${day}, ${time}`
+ }
+ 
+-/** When a refused request's limit resets: OpenCode Console names it `resetsAt` in every protocol's error envelope. */
++/** When a refused request's limit resets: SpikerCode Console names it `resetsAt` in every protocol's error envelope. */
+ export function refusalReset(error: { readonly response?: { readonly body: string } } | undefined) {
+   const at = Date.parse(/"resetsAt"\s*:\s*"([^"]+)"/.exec(error?.response?.body ?? "")?.[1] ?? "")
+   return Number.isNaN(at) ? undefined : at
+@@ -105,12 +105,12 @@ export function retryReset(error: { readonly retryAfterMs?: number } | undefined
+   return Number.isNaN(new Date(at).getTime()) ? undefined : at
+ }
+ 
+-/** Which Go limit refused a request (5 hour, weekly or monthly), as OpenCode Console names it in the metadata. */
++/** Which Go limit refused a request (5 hour, weekly or monthly), as SpikerCode Console names it in the metadata. */
+ export function goLimitName(error: { readonly response?: { readonly body: string } } | undefined) {
+   return /"limitName"\s*:\s*"([^"]+)"/.exec(error?.response?.body ?? "")?.[1]
+ }
+ 
+-/** The OpenCode Console Go page for the workspace a Go usage limit names, where it can turn on Extra Usage. */
++/** The SpikerCode Console Go page for the workspace a Go usage limit names, where it can turn on Extra Usage. */
+ export function goLimitLink(error: { readonly response?: { readonly body: string } } | undefined) {
+   const workspace = /"workspace"\s*:\s*"((?:org|wrk)_[\w-]+)"/.exec(error?.response?.body ?? "")?.[1]
+   return workspace ? `https://opencode.ai/console/${workspace}/go` : "https://opencode.ai/console"

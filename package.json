@@ -1,0 +1,17 @@
+{
+  "name": "spikercode",
+  "version": "2.5.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "build": "node scripts/build-release.mjs",
+    "publish:release": "node installer/publish-release.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "7zip-bin": "5.2.0",
+    "jsdom": "27.4.0"
+  }
+}
