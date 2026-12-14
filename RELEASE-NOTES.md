@@ -1,3 +1,11 @@
+# SpikerCode 2.5.3
+
+- Botão Internet normal ao lado do WarpRotate, com alternância entre conexão normal e WARP.
+- Configurações → Provedores permite adicionar provedor customizado: nome, Base URL, API key e detector de modelos.
+- Detecção via /models para APIs compatíveis com OpenAI, com revisão e edição manual dos IDs.
+- Preserva configurações JSONC e provedores existentes; API keys ficam no perfil local.
+- Motor CLI 2.5.2 preservado.
+
 # SpikerCode 2.5.2
 
 - Nova base OpenCode 2.5.1, Desktop e CLI personalizados.

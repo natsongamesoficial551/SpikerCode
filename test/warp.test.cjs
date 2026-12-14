@@ -46,3 +46,10 @@ test('migração remove apenas o endpoint legado e preserva proxies pessoais',()
  const env={HTTP_PROXY:'http://127.0.0.1:17890',HTTPS_PROXY:'https://empresa.invalid:8080',ALL_PROXY:'http://127.0.0.1:17890/'};
  assert.deepEqual(removeLegacyProxy(env),{HTTPS_PROXY:'https://empresa.invalid:8080'});
 });
+test('Internet normal desconecta WARP e WarpRotate volta a conectar',async()=>{
+ const {controller,calls}=fixture();
+ const state=await controller.useSystem();assert.equal(state.Mode,'system');assert.equal(state.Connected,false);
+ assert.deepEqual(calls,['disconnect','status']);
+ assert.equal((await controller.status()).Mode,'system');
+ assert.equal((await controller.rotate()).Connected,true);
+});

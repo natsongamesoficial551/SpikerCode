@@ -14,13 +14,13 @@ function run(args){
  }));
 }
 function createController({command=run,sleep=delay,request=fetch,now=Date.now}={}){
- let pending;
+ let pending,operation;
  async function status(){
   try{
    const message=await command(['status']);
    const connected=/Status update:\s*Connected\b/i.test(message);
-   return {Mode:'warp',Connected:connected,Busy:!!pending,Address:'',Message:message};
-  }catch(error){return {Mode:'warp',Connected:false,Busy:!!pending,Address:'',Message:error.message};}
+   return {Mode:connected?'warp':/Status update:\s*Disconnected\b/i.test(message)?'system':'unavailable',Connected:connected,Busy:!!pending,Address:'',Message:message};
+  }catch(error){return {Mode:'unavailable',Connected:false,Busy:!!pending,Address:'',Message:error.message};}
  }
  async function trace(){
   const response=await request('https://www.cloudflare.com/cdn-cgi/trace',{signal:AbortSignal.timeout(8000),cache:'no-store'});
@@ -59,9 +59,25 @@ function createController({command=run,sleep=delay,request=fetch,now=Date.now}={
   throw Error('Não foi possível verificar a reconexão WARP. '+(lastError?.message||''));
  }
  function rotate(){
-  if(!pending)pending=reconnect().finally(()=>{pending=undefined;});
+  if(pending&&operation!=='rotate')return Promise.reject(Error('Aguarde a troca de conexão terminar.'));
+  if(!pending){operation='rotate';pending=reconnect().finally(()=>{pending=undefined;operation=undefined;});}
   return pending;
  }
- return {status,rotate};
+ function useSystem(){
+  if(pending)return Promise.reject(Error('Aguarde a troca de conexão terminar.'));
+  operation='system';
+  pending=(async()=>{
+   await command(['disconnect']);
+   const deadline=now()+15000;
+   while(now()<deadline){
+    const current=await status();
+    if(current.Mode==='system')return {...current,Busy:false,Message:'Internet normal ativada. WARP desconectado.'};
+    await sleep(300);
+   }
+   throw Error('O WARP não confirmou a desconexão.');
+  })().finally(()=>{pending=undefined;operation=undefined;});
+  return pending;
+ }
+ return {status,rotate,useSystem};
 }
 module.exports={...createController(),createController};

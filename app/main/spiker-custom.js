@@ -6,6 +6,7 @@ import path from 'node:path';
 const require=createRequire(import.meta.url);
 const root=globalThis.spikerPaths.install;
 const network=require(path.join(root,'runtime','network.cjs'));
+const providers=require(path.join(root,'runtime','providers.cjs'));
 const createSettings=require(path.join(root,'runtime','agents-settings.cjs'));
 const paths=globalThis.spikerPaths;
 const profile=paths.config;
@@ -41,6 +42,14 @@ ipcMain.handle('spiker:warp', async event => {
 ipcMain.handle('spiker:rotate', async event => {
   check(event);
   return network.rotate();
+});
+ipcMain.handle('spiker:system',async event=>{check(event);return network.useSystem();});
+ipcMain.handle('spiker:detect-models',async(event,value)=>{check(event);return providers.detectModels(value);});
+ipcMain.handle('spiker:save-provider',async(event,value)=>{
+  check(event);
+  const saved=providers.saveProvider(paths.config,value);
+  try{await api('/api/location/reload','POST');return {...saved,reloadPending:false};}
+  catch{return {...saved,reloadPending:true};}
 });
 ipcMain.handle('spiker:improve', async (event,text) => {
   check(event);

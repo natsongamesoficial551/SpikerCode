@@ -1,12 +1,12 @@
-# SpikerCode 2.5.2
+# SpikerCode 2.5.3
 
-Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
+Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.3 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
 
 ## Atualizar pelo aplicativo
 
 Nas versões com o atualizador SpikerCode, use **Atualizar**. O aplicativo baixa o instalador pelo canal existente, valida a assinatura Ed25519, o tamanho e o SHA-256, fecha e reabre após instalar. Não é necessário baixar manualmente pelo navegador. Instalações para todos os usuários podem solicitar a autorização normal do Windows.
 
-O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.2-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
+O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.3-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
 
 ## Conversas e arquivos
 
@@ -24,6 +24,14 @@ O instalador baixa o cliente oficial Cloudflare WARP quando ele não existe no c
 No primeiro uso, abra o Cloudflare WARP, aceite os termos diretamente no cliente e conecte em modo WARP. O SpikerCode reutiliza a instalação e o registro existentes. **WarpRotate** desconecta e reconecta o túnel, aguarda a conexão e verifica o tráfego pelo endpoint de diagnóstico da Cloudflare. O resultado informa se o IP permaneceu igual; reconectar não garante um novo IP. A operação afeta a conexão do computador e pode interromper requisições em andamento.
 
 As listas antigas de proxies são preservadas como arquivos pessoais, mas não são mais utilizadas. O endereço local do ProxyRotate é removido do ambiente do serviço na migração. Não há rotação por limites, créditos ou respostas dos provedores.
+
+**Internet normal** desliga o WARP e usa a conexão normal do computador. **WarpRotate** volta a conectar pelo WARP. O estado é mostrado na barra do compositor.
+
+## Provedor customizado
+
+Em **Configurações → Provedores → Adicionar provedor customizado**, informe nome, Base URL (por exemplo, https://api.exemplo.com/v1) e API key. **Detectar modelos** consulta /models com a chave informada. Revise ou edite os IDs, um por linha, e salve. APIs sem descoberta podem ser cadastradas informando os modelos manualmente.
+
+O provedor usa a API compatível com OpenAI. A configuração JSONC é preservada; a chave fica em um arquivo separado dentro do perfil local e não é distribuída. Após salvar, o serviço recarrega os provedores e os modelos aparecem no seletor.
 
 ## Instruções e prompt
 

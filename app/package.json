@@ -1,1 +1,8 @@
-{"name":"spikercode-desktop","productName":"SpikerCode","version":"2.5.2","type":"module","license":"MIT","main":"./out/main/index.js"}
+{
+  "name": "spikercode-desktop",
+  "productName": "SpikerCode",
+  "version": "2.5.3",
+  "type": "module",
+  "license": "MIT",
+  "main": "./out/main/index.js"
+}

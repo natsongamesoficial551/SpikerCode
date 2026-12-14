@@ -4,5 +4,8 @@ require('electron').contextBridge.exposeInMainWorld('spiker',{
  improve:text=>require('electron').ipcRenderer.invoke('spiker:improve',text),
  warp:()=>require('electron').ipcRenderer.invoke('spiker:warp'),
  rotate:()=>require('electron').ipcRenderer.invoke('spiker:rotate'),
+ useSystem:()=>require('electron').ipcRenderer.invoke('spiker:system'),
+ detectModels:value=>require('electron').ipcRenderer.invoke('spiker:detect-models',value),
+ saveProvider:value=>require('electron').ipcRenderer.invoke('spiker:save-provider',value),
  update:()=>require('electron').ipcRenderer.invoke('larpcode:update-check-install')
 });

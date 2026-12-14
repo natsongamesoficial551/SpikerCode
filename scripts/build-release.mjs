@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import * as asar from '@electron/asar';
 import {applyDesktop} from './apply-desktop.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const version=JSON.parse(fs.readFileSync(path.join(root,'app','package.json'),'utf8')).version;
 function option(name){const index=process.argv.indexOf(name);return index<0?undefined:process.argv[index+1];}
 const sourceAsar=option('--desktop-asar');
 const engine=option('--engine-root');
@@ -37,7 +38,7 @@ const npmCli=process.env.npm_execpath||path.join(path.dirname(process.execPath),
 const install=spawnSync(process.execPath,[npmCli,'ci','--omit=dev','--ignore-scripts','--prefix',runtime],{stdio:'inherit'});if(install.status!==0)throw Error('Falha ao instalar dependências de runtime.');
 fs.cpSync(path.join(root,'shortcuts'),path.join(payload,'shortcuts'),{recursive:true});
 for(const name of ['README.md','LICENSE'])fs.copyFileSync(path.join(root,name),path.join(payload,name));
-const manifest={version:'2.5.2',upstream:{version:'2.5.1',commit:'d98c6c183c72d0f9aa66108721b2a27c04936df2'},changedRendererFiles:changed,files:[]};
+const manifest={version,upstream:{version:'2.5.1',commit:'d98c6c183c72d0f9aa66108721b2a27c04936df2'},changedRendererFiles:changed,files:[]};
 for(const relative of fs.readdirSync(payload,{recursive:true}).filter(name=>fs.statSync(path.join(payload,name)).isFile())){
  const body=fs.readFileSync(path.join(payload,relative));manifest.files.push({path:relative.replaceAll('\\','/'),size:body.length,sha256:createHash('sha256').update(body).digest('hex')});
 }

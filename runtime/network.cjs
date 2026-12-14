@@ -19,4 +19,4 @@ async function prepare(options={}){
  }
  return {paths,env};
 }
-module.exports={prepare,removeLegacyProxy,status:warp.status,rotate:warp.rotate};
+module.exports={prepare,removeLegacyProxy,status:warp.status,rotate:warp.rotate,useSystem:warp.useSystem};

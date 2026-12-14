@@ -1,6 +1,9 @@
 {
   "name": "spikercode-runtime",
-  "version": "2.5.2",
+  "version": "2.5.3",
   "private": true,
-  "type": "commonjs"
+  "type": "commonjs",
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
+  }
 }
