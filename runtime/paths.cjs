@@ -25,6 +25,13 @@ function initialize(paths){
   // Copy only missing user configuration. Existing canonical files always win.
   for(const name of ['config.json','opencode.json','opencode.jsonc','cli.json','tui.json','AGENTS.md','agents','skills','themes'])copyMissing(path.join(paths.legacyConfig,name),path.join(paths.config,name));
   const defaults=path.join(paths.install,'runtime','defaults');
+  const bundled=path.join(paths.install,'runtime','profile-defaults');
+  const agentsFile=path.join(paths.config,'AGENTS.md');
+  const oldDefault=path.join(defaults,'AGENTS.md');
+  const bundledAgents=path.join(bundled,'AGENTS.md');
+  // Upgrade the old stock instructions; retain every user's customized instructions.
+  if(fs.existsSync(bundledAgents)&&fs.existsSync(agentsFile)&&fs.existsSync(oldDefault)&&fs.readFileSync(agentsFile).equals(fs.readFileSync(oldDefault)))fs.copyFileSync(bundledAgents,agentsFile);
+  for(const name of ['AGENTS.md','agents','skills'])copyMissing(path.join(bundled,name),path.join(paths.config,name));
   copyMissing(path.join(defaults,'AGENTS.md'),path.join(paths.config,'AGENTS.md'));
   copyMissing(path.join(defaults,'spikercode.json'),path.join(paths.config,'themes','spikercode.json'));
   const cliSettings=path.join(paths.config,'cli.json');

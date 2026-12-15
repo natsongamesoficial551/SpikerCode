@@ -1,12 +1,12 @@
-# SpikerCode 2.5.3
+# SpikerCode 2.5.4
 
-Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.3 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
+Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.4 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
 
 ## Atualizar pelo aplicativo
 
 Nas versões com o atualizador SpikerCode, use **Atualizar**. O aplicativo baixa o instalador pelo canal existente, valida a assinatura Ed25519, o tamanho e o SHA-256, fecha e reabre após instalar. Não é necessário baixar manualmente pelo navegador. Instalações para todos os usuários podem solicitar a autorização normal do Windows.
 
-O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.3-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
+O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.4-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
 
 ## Conversas e arquivos
 
@@ -72,3 +72,9 @@ Compile `installer/SpikerCode-Setup.iss` com Inno Setup 6. Para publicar, use o 
 `npm test` executa testes de preservação de perfis, instruções, compositor e reconexão WARP. O build também deve ser verificado com um perfil temporário contendo conversas e arquivos antes de publicar.
 
 O SpikerCode preserva os direitos e a licença MIT do OpenCode e distribui os avisos de licença dos runtimes incluídos.
+
+## Perfil incluído no instalador
+
+O instalador inclui o pacote de AGENTS.md, agents e skills em runtime/profile-defaults. Ao instalar, prepara a configuração do usuário original em %USERPROFILE%\.config\opencode, mesmo sem abrir o Desktop. Em instalações compartilhadas, cada outro usuário recebe os arquivos no seu primeiro uso.
+
+Arquivos personalizados existentes são preservados. Apenas arquivos ausentes e o AGENTS.md padrão antigo são preenchidos pelo pacote. O perfil pessoal não faz parte da rotina de exclusão do instalador.

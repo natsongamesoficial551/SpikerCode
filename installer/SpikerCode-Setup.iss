@@ -1,5 +1,5 @@
 ﻿#define AppName "SpikerCode"
-#define AppVersion "2.5.3"
+#define AppVersion "2.5.4"
 #ifndef PayloadRoot
   #define PayloadRoot "..\build\payload"
 #endif
@@ -53,6 +53,7 @@ Name: "{group}\SpikerCode"; Filename: "{app}\shortcuts\SpikerCode.vbs"; WorkingD
 Name: "{group}\SpikerCode CLI"; Filename: "{app}\shortcuts\spikercode.cmd"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\shortcuts\icon.ico"
 Name: "{autodesktop}\SpikerCode"; Filename: "{app}\shortcuts\SpikerCode.vbs"; WorkingDir: "{app}"; IconFilename: "{app}\shortcuts\icon.ico"; AppUserModelID: "ai.spikercode.desktop"; Tasks: desktopicon
 [Run]
+Filename: "{app}\runtime\node.exe"; Parameters: """{app}\runtime\initialize-profile.cjs"""; WorkingDir: "{app}"; StatusMsg: "Preparando AGENTS.md, agentes e skills..."; Flags: runhidden runasoriginaluser waituntilterminated
 Filename: "{sys}\wscript.exe"; Parameters: """{app}\shortcuts\SpikerCode.vbs"""; WorkingDir: "{app}"; Description: "Abrir SpikerCode"; Flags: nowait postinstall skipifsilent
 Filename: "{sys}\wscript.exe"; Parameters: """{app}\shortcuts\SpikerCode.vbs"""; WorkingDir: "{app}"; Flags: nowait runasoriginaluser skipifnotsilent; Check: IsSpikerUpdate
 [Code]

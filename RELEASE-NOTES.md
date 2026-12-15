@@ -1,3 +1,11 @@
+# SpikerCode 2.5.4
+
+- AGENTS.md, agents e skills incluídos no instalador para todos os usuários.
+- Perfil preparado em .config/opencode durante a instalação, antes de abrir o aplicativo.
+- Outros usuários de uma instalação compartilhada recebem o pacote no primeiro uso.
+- Atualizações preservam arquivos personalizados e incluem os arquivos ausentes.
+- O AGENTS.md padrão antigo é substituído pelo perfil distribuído; arquivos já personalizados são mantidos.
+
 # SpikerCode 2.5.3
 
 - Botão Internet normal ao lado do WarpRotate, com alternância entre conexão normal e WARP.
