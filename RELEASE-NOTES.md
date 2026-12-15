@@ -1,6 +1,7 @@
 # SpikerCode 2.5.4
 
 - AGENTS.md, agents e skills incluídos no instalador para todos os usuários.
+- Nomes SKILL.md.txt e SKILL.md.md corrigidos para SKILL.md no pacote, sem alterar o conteúdo.
 - Perfil preparado em .config/opencode durante a instalação, antes de abrir o aplicativo.
 - Outros usuários de uma instalação compartilhada recebem o pacote no primeiro uso.
 - Atualizações preservam arquivos personalizados e incluem os arquivos ausentes.

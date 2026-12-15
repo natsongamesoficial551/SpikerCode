@@ -5,6 +5,12 @@ const os=require('node:os');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const {initialize,resolvePaths}=require('../runtime/paths.cjs');
+test('os manifestos das skills distribuídas têm o nome reconhecido pelo motor',()=>{
+ const root=path.join(__dirname,'../runtime/profile-defaults/skills');
+ const files=fs.readdirSync(root,{recursive:true});
+ assert.ok(files.some(file=>path.basename(file)==='SKILL.md'));
+ assert.deepEqual(files.filter(file=>/^SKILL\.md\.(?:md|txt)$/i.test(path.basename(file))),[]);
+});
 function fixture(){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'spiker-profile-seed-'));
  const install=path.join(root,'install'),runtime=path.join(install,'runtime');
