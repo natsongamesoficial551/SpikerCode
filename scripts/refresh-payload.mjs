@@ -16,7 +16,7 @@ const marker="require('electron').contextBridge.exposeInMainWorld('spiker',{";
 const index=text.lastIndexOf(marker);if(index<0)throw Error('Preload SpikerCode não reconhecido.');
 fs.writeFileSync(preload,text.slice(0,index)+fs.readFileSync(path.join(root,'app','preload','spiker-bridge.cjs'),'utf8'));
 const html=path.join(desktop,'out','renderer','index.html');let page=fs.readFileSync(html,'utf8');
-if(!page.includes('src="./spiker-providers.js"'))page=page.replace('</head>','<script src="./spiker-providers.js" defer></script>\n</head>');
+for(const name of ['spiker-providers.js','spiker-limits.js'])if(!page.includes('src="./'+name+'"'))page=page.replace('</head>','<script src="./'+name+'" defer></script>\n</head>');
 fs.writeFileSync(html,page);
 const pkg=JSON.parse(fs.readFileSync(path.join(desktop,'package.json'),'utf8'));pkg.version=version;
 fs.writeFileSync(path.join(desktop,'package.json'),JSON.stringify(pkg,null,2));

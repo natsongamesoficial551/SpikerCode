@@ -7,5 +7,8 @@ require('electron').contextBridge.exposeInMainWorld('spiker',{
  useSystem:()=>require('electron').ipcRenderer.invoke('spiker:system'),
  detectModels:value=>require('electron').ipcRenderer.invoke('spiker:detect-models',value),
  saveProvider:value=>require('electron').ipcRenderer.invoke('spiker:save-provider',value),
+ limits:()=>require('electron').ipcRenderer.invoke('spiker:limits'),
+ limitOptions:sessionID=>require('electron').ipcRenderer.invoke('spiker:limit-options',sessionID),
+ switchLimitModel:value=>require('electron').ipcRenderer.invoke('spiker:switch-limit-model',value),
  update:()=>require('electron').ipcRenderer.invoke('larpcode:update-check-install')
 });

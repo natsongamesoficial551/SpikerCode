@@ -34,7 +34,7 @@ export function applyDesktop(app){
  fs.cpSync(path.join(repo,'app','renderer'),path.join(out,'renderer'),{recursive:true});
  const preload=path.join(out,'preload','index.cjs');fs.appendFileSync(preload,'\n'+fs.readFileSync(path.join(repo,'app','preload','spiker-bridge.cjs'),'utf8'));
  const html=path.join(out,'renderer','index.html');let text=fs.readFileSync(html,'utf8');
- text=text.replace('<head>','<head>\n<script>if(!localStorage.getItem("spikercode-theme-initialized")){localStorage.setItem("opencode-color-scheme","dark");localStorage.setItem("spikercode-theme-initialized","1");}</script>\n<link rel="stylesheet" href="./spiker-custom.css">\n<script src="./spiker-custom.js" defer></script>\n<script src="./spiker-providers.js" defer></script>');fs.writeFileSync(html,text);
+ text=text.replace('<head>','<head>\n<script>if(!localStorage.getItem("spikercode-theme-initialized")){localStorage.setItem("opencode-color-scheme","dark");localStorage.setItem("spikercode-theme-initialized","1");}</script>\n<link rel="stylesheet" href="./spiker-custom.css">\n<script src="./spiker-custom.js" defer></script>\n<script src="./spiker-providers.js" defer></script>\n<script src="./spiker-limits.js" defer></script>');fs.writeFileSync(html,text);
  const pkg=JSON.parse(fs.readFileSync(path.join(app,'package.json'),'utf8'));Object.assign(pkg,{name:'spikercode-desktop',productName:'SpikerCode',version:JSON.parse(fs.readFileSync(path.join(repo,'app','package.json'),'utf8')).version});fs.writeFileSync(path.join(app,'package.json'),JSON.stringify(pkg,null,2));
  return changed;
 }

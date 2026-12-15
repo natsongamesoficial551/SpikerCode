@@ -25,3 +25,5 @@ work/
 *.tmp
 **/spikercode-secrets/
 *.spiker-provider-tmp
+**/provider-limits.json
+**/provider-limits.json.*.tmp

@@ -1,3 +1,11 @@
+# SpikerCode 2.5.5
+
+- Interrompe tentativas automáticas em 429 e limites de cota.
+- Respeita Retry-After e preserva o prazo de espera ao reabrir o aplicativo.
+- Exibe prazo conhecido ou informa ausência de previsão de liberação.
+- Permite trocar explicitamente para outro provedor/modelo configurado, sem reenviar mensagens.
+- Tratamento local mantém a identidade e os dados originais das requisições.
+
 # SpikerCode 2.5.4
 
 - AGENTS.md, agents e skills incluídos no instalador para todos os usuários.

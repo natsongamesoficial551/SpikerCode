@@ -1,12 +1,12 @@
-# SpikerCode 2.5.4
+# SpikerCode 2.5.5
 
-Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.4 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
+Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.5 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
 
 ## Atualizar pelo aplicativo
 
 Nas versões com o atualizador SpikerCode, use **Atualizar**. O aplicativo baixa o instalador pelo canal existente, valida a assinatura Ed25519, o tamanho e o SHA-256, fecha e reabre após instalar. Não é necessário baixar manualmente pelo navegador. Instalações para todos os usuários podem solicitar a autorização normal do Windows.
 
-O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.4-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
+O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.5-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
 
 ## Conversas e arquivos
 
@@ -78,3 +78,9 @@ O SpikerCode preserva os direitos e a licença MIT do OpenCode e distribui os av
 O instalador inclui o pacote de AGENTS.md, agents e skills em runtime/profile-defaults. Ao instalar, prepara a configuração do usuário original em %USERPROFILE%\.config\opencode, mesmo sem abrir o Desktop. Em instalações compartilhadas, cada outro usuário recebe os arquivos no seu primeiro uso.
 
 Arquivos personalizados existentes são preservados. Apenas arquivos ausentes e o AGENTS.md padrão antigo são preenchidos pelo pacote. O perfil pessoal não faz parte da rotina de exclusão do instalador.
+
+## Limites de uso e espera
+
+Ao receber HTTP 429, cota esgotada ou provider.free-limit, o SpikerCode encerra as tentativas automáticas. Retry-After em segundos ou data HTTP é respeitado sem reduzir prazos longos. O período de espera é mantido no perfil e continua valendo após reabrir o aplicativo. Sem prazo informado, aplica uma espera mínima de 60 segundos e informa que não há previsão de liberação da cota.
+
+O aviso permite escolher explicitamente outra conversa/modelo de um provedor configurado e disponível. Trocar de modelo não reenvia o pedido; uma nova mensagem depende do usuário. A passagem do prazo também não inicia chamadas automaticamente.

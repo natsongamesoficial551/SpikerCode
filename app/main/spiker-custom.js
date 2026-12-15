@@ -9,6 +9,7 @@ const network=require(path.join(root,'runtime','network.cjs'));
 const providers=require(path.join(root,'runtime','providers.cjs'));
 const createSettings=require(path.join(root,'runtime','agents-settings.cjs'));
 const paths=globalThis.spikerPaths;
+const limitGuard=require(path.join(root,'runtime','provider-limits.cjs')).createGuard({file:path.join(paths.bridgeState,'provider-limits.json')});
 const profile=paths.config;
 const settings = createSettings(profile);
 const read = settings.read;
@@ -50,6 +51,26 @@ ipcMain.handle('spiker:save-provider',async(event,value)=>{
   const saved=providers.saveProvider(paths.config,value);
   try{await api('/api/location/reload','POST');return {...saved,reloadPending:false};}
   catch{return {...saved,reloadPending:true};}
+});
+ipcMain.handle('spiker:limits',event=>{check(event);return limitGuard.status();});
+ipcMain.handle('spiker:limit-options',async(event,preferredSession)=>{
+  check(event);
+  const [models,sessions]=await Promise.all([api('/api/model'),api('/api/session')]);
+  const list=sessions.data.map(item=>({id:item.id,title:item.title||item.id}));
+  if(typeof preferredSession==='string'&&/^ses_[\w-]{1,180}$/.test(preferredSession)&&!list.some(item=>item.id===preferredSession)){
+    const session=await api('/api/session/'+encodeURIComponent(preferredSession));list.unshift({id:session.data.id,title:session.data.title||session.data.id});
+  }
+  const waiting=new Set(limitGuard.status().filter(item=>item.active).map(item=>item.providerID));
+  return {sessions:list,models:models.data.filter(item=>!waiting.has(item.providerID)).map(item=>({id:item.id,providerID:item.providerID,name:item.name||item.id}))};
+});
+ipcMain.handle('spiker:switch-limit-model',async(event,value)=>{
+  check(event);
+  if(!value||typeof value.sessionID!=='string'||!/^ses_[\w-]{1,180}$/.test(value.sessionID)||typeof value.providerID!=='string'||typeof value.modelID!=='string')throw Error('Selecione uma conversa e um modelo válidos.');
+  const models=await api('/api/model');
+  if(!models.data.some(item=>item.id===value.modelID&&item.providerID===value.providerID))throw Error('Esse modelo não está disponível no serviço local.');
+  if(limitGuard.status().some(item=>item.providerID===value.providerID&&item.active))throw Error('O provedor selecionado ainda está no período de espera.');
+  await api('/api/session/'+encodeURIComponent(value.sessionID)+'/model','POST',{model:{providerID:value.providerID,id:value.modelID}});
+  return {message:'Modelo atualizado. Nenhuma mensagem foi reenviada; envie novamente quando desejar.'};
 });
 ipcMain.handle('spiker:improve', async (event,text) => {
   check(event);

@@ -36,23 +36,25 @@ function initialize(paths){
   copyMissing(path.join(defaults,'spikercode.json'),path.join(paths.config,'themes','spikercode.json'));
   const cliSettings=path.join(paths.config,'cli.json');
   if(!fs.existsSync(cliSettings))fs.writeFileSync(cliSettings,JSON.stringify({theme:{name:'spikercode',mode:'dark'}},null,2));
-  const plugin=path.join(paths.config,'plugins','spikercode-agents-control.js');
-  const template=fs.readFileSync(path.join(paths.install,'runtime','plugins','spikercode-agents-control.js'),'utf8');
-  const url=require('node:url').pathToFileURL(path.join(paths.install,'runtime','agents-filter.cjs')).href;
-  const content=template.replace('__FILTER_MODULE_URL__',url);
-  fs.mkdirSync(path.dirname(plugin),{recursive:true});
-  if(!fs.existsSync(plugin)||fs.readFileSync(plugin,'utf8')!==content){
-    if(fs.existsSync(plugin)){
-      const backup=path.join(paths.config,'migration-backups','2.5.2',crypto.createHash('sha256').update(fs.readFileSync(plugin)).digest('hex').slice(0,12)+'-agents-control.js');
-      fs.mkdirSync(path.dirname(backup),{recursive:true});if(!fs.existsSync(backup))fs.copyFileSync(plugin,backup);
+  for(const [name,token,module] of [['spikercode-agents-control.js','__FILTER_MODULE_URL__','agents-filter.cjs'],['spikercode-provider-limits.js','__LIMITS_MODULE_URL__','provider-limits.cjs']]){
+    const plugin=path.join(paths.config,'plugins',name);
+    const template=fs.readFileSync(path.join(paths.install,'runtime','plugins',name),'utf8');
+    const url=require('node:url').pathToFileURL(path.join(paths.install,'runtime',module)).href;
+    const content=template.replace(token,url);
+    fs.mkdirSync(path.dirname(plugin),{recursive:true});
+    if(!fs.existsSync(plugin)||fs.readFileSync(plugin,'utf8')!==content){
+      if(fs.existsSync(plugin)){
+        const backup=path.join(paths.config,'migration-backups','plugins',crypto.createHash('sha256').update(fs.readFileSync(plugin)).digest('hex').slice(0,12)+'-'+name);
+        fs.mkdirSync(path.dirname(backup),{recursive:true});if(!fs.existsSync(backup))fs.copyFileSync(plugin,backup);
+      }
+      fs.writeFileSync(plugin,content);
     }
-    fs.writeFileSync(plugin,content);
   }
   if(!fs.existsSync(paths.service))fs.writeFileSync(paths.service,JSON.stringify({port:3086,password:crypto.randomBytes(32).toString('base64url')},null,2));
   return paths;
 }
 function environment(paths){
-  const env={...process.env,XDG_DATA_HOME:paths.data,XDG_CACHE_HOME:paths.cache,XDG_STATE_HOME:paths.state,XDG_CONFIG_HOME:path.dirname(paths.config),OPENCODE_CONFIG_DIR:paths.config,OPENCODE_DB:paths.database,OPENCODE_DISABLE_AUTOUPDATE:'true',OPENCODE_DISABLE_EMBEDDED_WEB_UI:'true',OPENCODE_TUI_CHANNEL:'latest',SPIKERCODE_INSTALL_ROOT:paths.install,SPIKERCODE_PROFILE_ROOT:paths.profile,SPIKERCODE_CONFIG_ROOT:paths.config};
+  const env={...process.env,XDG_DATA_HOME:paths.data,XDG_CACHE_HOME:paths.cache,XDG_STATE_HOME:paths.state,XDG_CONFIG_HOME:path.dirname(paths.config),OPENCODE_CONFIG_DIR:paths.config,OPENCODE_DB:paths.database,OPENCODE_DISABLE_AUTOUPDATE:'true',OPENCODE_DISABLE_EMBEDDED_WEB_UI:'true',OPENCODE_TUI_CHANNEL:'latest',SPIKERCODE_LIMITS_FILE:path.join(paths.bridgeState,'provider-limits.json'),SPIKERCODE_INSTALL_ROOT:paths.install,SPIKERCODE_PROFILE_ROOT:paths.profile,SPIKERCODE_CONFIG_ROOT:paths.config};
   for(const name of ['OPENCODE_CONFIG','OPENCODE_CONFIG_CONTENT','OPENCODE_DESKTOP_TEST_ROOT','OPENCODE_SERVER_URL'])delete env[name];
   return env;
 }
