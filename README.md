@@ -1,12 +1,12 @@
-# SpikerCode 2.5.5
+# SpikerCode 2.5.6
 
-Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.5 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
+Aplicativo e CLI para Windows x64, baseados no OpenCode 2.5.1. O Desktop 2.5.6 usa o motor CLI 2.5.2. Esta versão substitui o pacote anterior, com tema dark violeta, banner, editor de instruções, melhoria de prompts e WarpRotate.
 
 ## Atualizar pelo aplicativo
 
 Nas versões com o atualizador SpikerCode, use **Atualizar**. O aplicativo baixa o instalador pelo canal existente, valida a assinatura Ed25519, o tamanho e o SHA-256, fecha e reabre após instalar. Não é necessário baixar manualmente pelo navegador. Instalações para todos os usuários podem solicitar a autorização normal do Windows.
 
-O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.5-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
+O identificador do instalador continua o mesmo das versões 2.3.x. O atualizador antigo reconhece `SpikerCode-2.5.6-Setup.exe` e `update.json` nesta release. A chave de atualização permanece a mesma; a chave privada não faz parte deste repositório.
 
 ## Conversas e arquivos
 
@@ -32,6 +32,8 @@ As listas antigas de proxies são preservadas como arquivos pessoais, mas não s
 Em **Configurações → Provedores → Adicionar provedor customizado**, informe nome, Base URL (por exemplo, https://api.exemplo.com/v1) e API key. **Detectar modelos** consulta /models com a chave informada. Revise ou edite os IDs, um por linha, e salve. APIs sem descoberta podem ser cadastradas informando os modelos manualmente.
 
 O provedor usa a API compatível com OpenAI. A configuração JSONC é preservada; a chave fica em um arquivo separado dentro do perfil local e não é distribuída. Após salvar, o serviço recarrega os provedores e os modelos aparecem no seletor.
+
+As URLs pagas conhecidas do SpikerGateway (`/v1`) e a API oficial Venice (`/api/v1`) usam o adaptador nativo Venice. Ele preserva as assinaturas e o raciocínio do provedor ao continuar chamadas de ferramentas. A adaptação de configurações existentes troca somente o adaptador, conserva IDs, modelos, URL e chave e guarda uma cópia exata em `migration-backups/venice-provider` no perfil. Outros provedores e rotas continuam com sua configuração original. Não há troca automática de modelo, redução de cota ou reenvio de mensagens nessa adaptação.
 
 ## Instruções e prompt
 
@@ -70,6 +72,8 @@ Compile `installer/SpikerCode-Setup.iss` com Inno Setup 6. Para publicar, use o 
 ## Testes
 
 `npm test` executa testes de preservação de perfis, instruções, compositor e reconexão WARP. O build também deve ser verificado com um perfil temporário contendo conversas e arquivos antes de publicar.
+
+`node scripts/smoke-venice-provider.cjs` testa o adaptador Venice com o CLI distribuído, em perfil e servidor simulados locais: executa a leitura de um arquivo de teste e confere o histórico da ferramenta e os metadados de raciocínio no envio seguinte. Não usa chaves de clientes ou a API paga.
 
 O SpikerCode preserva os direitos e a licença MIT do OpenCode e distribui os avisos de licença dos runtimes incluídos.
 

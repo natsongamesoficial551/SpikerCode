@@ -1,3 +1,11 @@
+# SpikerCode 2.5.6
+
+- Adaptador nativo Venice para a API oficial e as URLs pagas conhecidas do SpikerGateway.
+- Continuação de ferramentas preserva os metadados de raciocínio e assinaturas do protocolo Venice.
+- Configurações genéricas existentes nessas URLs são adaptadas ao abrir o aplicativo, com backup exato do JSONC anterior.
+- Preserva IDs de provedores, chaves, URLs, modelos, conversas, limites e demais provedores.
+- Validação com CLI real e ferramenta local em perfil isolado; não pressupõe a causa de todo HTTP 400.
+
 # SpikerCode 2.5.5
 
 - Interrompe tentativas automáticas em 429 e limites de cota.

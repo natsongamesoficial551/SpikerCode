@@ -2,6 +2,18 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const jsonc=require('jsonc-parser');
+const COMPATIBLE='@opencode/ai/providers/openai-compatible';
+const VENICE='@opencode/ai/providers/venice';
+function providerPackage(baseURL){
+ try{
+  const url=new URL(baseURL);
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return COMPATIBLE;
+  const pathname=url.pathname.replace(/\/+$/,'');
+  if(url.hostname==='api.venice.ai'&&pathname==='/api/v1')return VENICE;
+  if(['spikergateway-venice.borgesnatan09.workers.dev','spikergateway-notebook.borgesnatan09.workers.dev'].includes(url.hostname)&&pathname==='/v1')return VENICE;
+ }catch{}
+ return COMPATIBLE;
+}
 function connection(value){
  if(!value||typeof value.baseURL!=='string'||value.baseURL.length>2048)throw Error('Informe uma Base URL válida.');
  let url;try{url=new URL(value.baseURL.trim());}catch{throw Error('Informe uma Base URL válida.');}
@@ -58,7 +70,7 @@ function saveProvider(config,value){
  if(data.providers!==undefined&&(!data.providers||typeof data.providers!=='object'||Array.isArray(data.providers)))throw Error('O campo providers da configuração é inválido.');
  const secretDirectory=path.join(config,'spikercode-secrets');
  const secretFile=path.join(secretDirectory,id+'.key');
- const provider={name,package:'@opencode/ai/providers/openai-compatible',settings:{baseURL,...(apiKey?{apiKey:'{file:'+secretFile.replaceAll('\\','/')+'}'}:{})},models:Object.fromEntries(models.map(id=>[id,{name:id}]))};
+ const provider={name,package:providerPackage(baseURL),settings:{baseURL,...(apiKey?{apiKey:'{file:'+secretFile.replaceAll('\\','/')+'}'}:{})},models:Object.fromEntries(models.map(id=>[id,{name:id}]))};
  const updated=jsonc.applyEdits(text,jsonc.modify(text,['providers',id],provider,{formattingOptions:{insertSpaces:true,tabSize:2,eol:'\n'}}));
  const temporary=target+'.spiker-provider-tmp';
  let secretCreated=false;
@@ -72,4 +84,37 @@ function saveProvider(config,value){
  }
  return {id,name,models:models.length};
 }
-module.exports={connection,modelIDs,detectModels,saveProvider};
+function adaptVeniceProviders(config){
+ const changed=[];
+ for(const name of ['opencode.json','opencode.jsonc']){
+  const file=path.join(config,name);
+  if(!fs.existsSync(file))continue;
+  let document;try{document=readDocument(file);}catch{continue;}
+  const {text,data}=document;
+  let updated=text;
+  for(const [section,adapter,settings]of [['providers','package','settings'],['provider','npm','options']]){
+   const entries=data[section];
+   if(!entries||typeof entries!=='object'||Array.isArray(entries))continue;
+   for(const [id,entry]of Object.entries(entries)){
+    if(!entry||typeof entry!=='object'||Array.isArray(entry))continue;
+    if(![COMPATIBLE,'@ai-sdk/openai-compatible'].includes(entry[adapter]))continue;
+    if(providerPackage(entry[settings]?.baseURL||entry.api)!==VENICE)continue;
+    updated=jsonc.applyEdits(updated,jsonc.modify(updated,[section,id,adapter],VENICE,{formattingOptions:{insertSpaces:true,tabSize:2,eol:'\n'}}));
+   }
+  }
+  if(updated===text)continue;
+  const backupDirectory=path.join(config,'migration-backups','venice-provider');
+  fs.mkdirSync(backupDirectory,{recursive:true});
+  const digest=crypto.createHash('sha256').update(text).digest('hex');
+  const backup=path.join(backupDirectory,digest+'-'+name);
+  if(!fs.existsSync(backup))fs.writeFileSync(backup,text,{encoding:'utf8',mode:0o600,flag:'wx'});
+  const temporary=file+'.'+crypto.randomBytes(8).toString('hex')+'.spiker-provider-tmp';
+  try{
+   fs.writeFileSync(temporary,updated,{encoding:'utf8',mode:0o600,flag:'wx'});
+   if(fs.readFileSync(file,'utf8')!==text)throw Error('A configuração mudou durante a adaptação Venice. Tente abrir novamente.');
+   fs.renameSync(temporary,file);changed.push(name);
+  }finally{if(fs.existsSync(temporary))fs.unlinkSync(temporary);}
+ }
+ return {changed};
+}
+module.exports={connection,modelIDs,detectModels,saveProvider,providerPackage,adaptVeniceProviders};

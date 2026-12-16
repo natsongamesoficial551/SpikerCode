@@ -9,6 +9,7 @@ function removeLegacyProxy(env){
 }
 async function prepare(options={}){
  const paths=initialize(resolvePaths(options));
+ require('./providers.cjs').adaptVeniceProviders(paths.config);
  const env=removeLegacyProxy(environment(paths));
  const service=JSON.parse(fs.readFileSync(paths.service,'utf8'));
  const before=JSON.stringify(service.env||{});

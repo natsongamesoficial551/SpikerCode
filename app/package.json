@@ -1,7 +1,7 @@
 {
   "name": "spikercode-desktop",
   "productName": "SpikerCode",
-  "version": "2.5.5",
+  "version": "2.5.6",
   "type": "module",
   "license": "MIT",
   "main": "./out/main/index.js"

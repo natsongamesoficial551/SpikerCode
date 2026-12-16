@@ -1,5 +1,5 @@
 ﻿#define AppName "SpikerCode"
-#define AppVersion "2.5.5"
+#define AppVersion "2.5.6"
 #ifndef PayloadRoot
   #define PayloadRoot "..\build\payload"
 #endif

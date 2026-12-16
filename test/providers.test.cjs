@@ -42,3 +42,32 @@ test('configuração inválida e IDs inválidos não alteram os arquivos existen
  assert.throws(()=>providers.modelIDs([]),/pelo menos um/);
  assert.ok(!fs.existsSync(path.join(config,'spikercode-secrets')));
 });
+
+test('Venice e as rotas pagas conhecidas usam o dialeto nativo, sem reconhecer domínios parecidos',()=>{
+ for(const baseURL of ['https://api.venice.ai/api/v1','https://spikergateway-notebook.borgesnatan09.workers.dev/v1/','https://spikergateway-venice.borgesnatan09.workers.dev/v1']){
+  const config=fixture();const result=providers.saveProvider(config,{name:'IA paga',baseURL,apiKey:'test-only-key',models:['deepseek-test']});
+  const entry=jsonc.parse(fs.readFileSync(path.join(config,'opencode.jsonc'),'utf8')).providers[result.id];
+  assert.equal(entry.package,'@opencode/ai/providers/venice');assert.equal(entry.settings.baseURL,baseURL.replace(/\/$/,''));
+  assert.equal(fs.readFileSync(path.join(config,'spikercode-secrets',result.id+'.key'),'utf8'),'test-only-key');
+ }
+ for(const url of ['https://api.venice.ai.evil.invalid/api/v1','https://spikergateway-notebook.borgesnatan09.workers.dev/desktop/v1','http://api.venice.ai/api/v1','https://api.venice.ai:8443/api/v1','https://user:password@api.venice.ai/api/v1','https://other.invalid/v1'])assert.equal(providers.providerPackage(url),'@opencode/ai/providers/openai-compatible');
+});
+
+test('adaptação preserva IDs, comentários, chaves, modelos e configurações; guarda backup exato e é idempotente',()=>{
+ const config=fixture(),file=path.join(config,'opencode.jsonc');
+ const initial='// comentário pessoal\n'+JSON.stringify({providers:{cliente:{name:'Pessoal',package:'@opencode/ai/providers/openai-compatible',settings:{baseURL:'https://spikergateway-notebook.borgesnatan09.workers.dev/v1',apiKey:'{file:C:/private/customer.key}'},models:{deepseek:{name:'Modelo pessoal',limit:{context:64000,output:8192}}}},other:{package:'@opencode/ai/providers/openai-compatible',settings:{baseURL:'https://other.invalid/v1'}}},provider:{legado:{npm:'@ai-sdk/openai-compatible',options:{baseURL:'https://api.venice.ai/api/v1',apiKey:'local-test-secret'},models:{glm:{name:'GLM'}}}},model:'cliente/deepseek',permissions:[{action:'*',effect:'ask'}]},null,2)+'\n';
+ fs.writeFileSync(file,initial);
+ assert.deepEqual(providers.adaptVeniceProviders(config),{changed:['opencode.jsonc']});
+ const actual=fs.readFileSync(file,'utf8'),data=jsonc.parse(actual),expected=jsonc.parse(initial);
+ expected.providers.cliente.package='@opencode/ai/providers/venice';expected.provider.legado.npm='@opencode/ai/providers/venice';
+ assert.deepEqual(data,expected);assert.match(actual,/comentário pessoal/);
+ const backups=fs.readdirSync(path.join(config,'migration-backups','venice-provider'));assert.equal(backups.length,1);assert.equal(fs.readFileSync(path.join(config,'migration-backups','venice-provider',backups[0]),'utf8'),initial);
+ assert.deepEqual(providers.adaptVeniceProviders(config),{changed:[]});assert.equal(fs.readFileSync(file,'utf8'),actual);
+});
+
+test('não substitui adaptadores explícitos nem reescreve JSON inválido',()=>{
+ const config=fixture(),file=path.join(config,'opencode.jsonc');
+ const text=JSON.stringify({providers:{explicit:{package:'file:///private/adapter.js',settings:{baseURL:'https://api.venice.ai/api/v1'}}}});fs.writeFileSync(file,text);
+ assert.deepEqual(providers.adaptVeniceProviders(config),{changed:[]});assert.equal(fs.readFileSync(file,'utf8'),text);
+ fs.writeFileSync(file,'{broken');assert.deepEqual(providers.adaptVeniceProviders(config),{changed:[]});assert.equal(fs.readFileSync(file,'utf8'),'{broken');
+});
